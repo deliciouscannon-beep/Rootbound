@@ -284,6 +284,11 @@
                 display: none!important
             }
 
+            .species-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:14px 0 }
+            .species-choice { text-align:left; min-height:76px; padding:10px; background:#1d3325; border:1px solid #526b4e }
+            .species-choice.selected { border:2px solid var(--lime); background:#2b4531 }
+            .species-choice:disabled { opacity:.45 }
+            .species-choice small { display:block; color:#b4c4a8; font-weight:450; margin-top:4px }
             .legend {
                 display: flex;
                 gap: 12px;
@@ -390,6 +395,9 @@
                     <b>Develop:</b> your plant stays rooted in one place. Lean left or right to guide new vertical growth. Spend DNA to expand roots toward underground water pockets or grow attached canopy branches that shade neighboring plants.
                 </p>
                 <p class="muted">Think like a living city builder: balance sunlight, water, and space as your ecosystem develops.</p>
+                <h3 style="margin:16px 0 4px">Choose your lineage</h3>
+                <p class="muted" style="font-size:12px;margin:0">Survive longer to discover new playable species. Unlocks persist between runs on this device.</p>
+                <div class="species-grid" id="speciesChoices"></div>
                 <button class="primary" id="start">Plant the seed →</button>
             </div>
         </div>
@@ -518,6 +526,7 @@
                   , weatherClock = 0
                   , rainDrops = []
                   , windStrength = 0
+                  , windDirection = 1
                   , stormGust = 0
                   , leafDamage = 0;
                 const rand = (a, b) => a + Math.random() * (b - a)
@@ -548,6 +557,23 @@
                 }
                 function unlocked(id) {
                     return level(id) > 0
+                }
+                const speciesCatalog = [
+                    {id:'grass',name:'Meadow grass',days:1,desc:'Fast, slender shoots with narrow leaves'},
+                    {id:'wildflower',name:'Wildflower',days:5,desc:'Tall stems with bright seasonal blooms'},
+                    {id:'fern',name:'Fern',days:10,desc:'Low crown with spreading feathered fronds'},
+                    {id:'shrub',name:'Shrub',days:15,desc:'Compact woody growth and dense foliage'},
+                    {id:'sapling',name:'Sapling',days:20,desc:'A woody trunk that develops a high canopy'}
+                ];
+                let selectedSpecies='grass', bestDays=1, unlockedSpecies=['grass'];
+                try { bestDays=Math.max(1,Number(localStorage.getItem('rootboundBestDays'))||1); unlockedSpecies=speciesCatalog.filter(v=>bestDays>=v.days).map(v=>v.id); } catch(e) {}
+                function renderSpeciesChoices(){
+                    const box=$('speciesChoices'); if(!box)return; box.innerHTML='';
+                    speciesCatalog.forEach(v=>{const open=unlockedSpecies.includes(v.id),b=document.createElement('button');b.className='species-choice'+(selectedSpecies===v.id?' selected':'');b.disabled=!open;b.innerHTML='<strong>'+(open?'🌱':'🔒')+' '+v.name+'</strong><small>'+(open?v.desc:'Survive '+v.days+' days to unlock')+'</small>';b.onclick=()=>{selectedSpecies=v.id;renderSpeciesChoices()};box.appendChild(b)});
+                }
+                function checkSpeciesUnlocks(){
+                    let changed=false;speciesCatalog.forEach(v=>{if(day>=v.days&&!unlockedSpecies.includes(v.id)){unlockedSpecies.push(v.id);changed=true;toast('New lineage unlocked: '+v.name+'!')}});
+                    bestDays=Math.max(bestDays,day);if(changed){try{localStorage.setItem('rootboundBestDays',String(bestDays))}catch(e){}renderSpeciesChoices()}
                 }
                 function stageName() {
                     return ['SEEDLING', 'JUVENILE', 'MATURE', 'SPECIALIST'][stage]
@@ -612,6 +638,7 @@
                     weatherClock = 0;
                     rainDrops = [];
                     windStrength = 0;
+                    windDirection = Math.random()<.5?-1:1;
                     stormGust = 0;
                     leafDamage = 0;
                     plants = [];
@@ -712,6 +739,8 @@
                         if (day % 3 === 0)
                             spawnCritter('pollinator');
                         weatherMode = day % 4 === 0 ? 'wind' : day % 4 === 1 ? 'dew' : day % 4 === 2 ? 'rain' : 'clear';
+                        windDirection = Math.random()<.5?-1:1;
+                        checkSpeciesUnlocks();
                         weatherLeft = weatherMode === 'rain' ? 44 : weatherMode === 'wind' ? 34 : weatherMode === 'dew' ? 42 : 24;
                         $('weather').textContent = weatherMode === 'rain' ? 'Rainfall · soil recharging' : weatherMode === 'wind' ? 'Strong winds · exposed leaves at risk' : weatherMode === 'dew' ? 'Morning dew · leaf moisture' : 'Clear / mild';
                         toast(day + ' · ' + (weatherMode === 'rain' ? 'Rain settles over the meadow' : weatherMode === 'wind' ? 'A strong wind moves through the meadow' : weatherMode === 'dew' ? 'Dew gathers on the leaves' : 'The meadow dries in the sun'));
@@ -1758,20 +1787,21 @@
                         x.fillRect(0, 0, W, ground);
                         for (let layer = 0; layer < 3; layer++) {
                             x.globalAlpha = .34 - layer * .075;
-                            const count = layer === 0 ? 150 : layer === 1 ? 115 : 85;
-                            const fallSpeed = 175 + layer * 58;
-                            const driftSpeed = 24 + windStrength * 190;
+                            const count = layer === 0 ? 220 : layer === 1 ? 165 : 125;
+                            const fallSpeed = 185 + layer * 62;
+                            const driftSpeed = 34 + windStrength * 205;
+                            const streak = 6 + layer * 2 + windStrength * 5;
                             for (let i = 0; i < count; i++) {
                                 const seed = i * 127.1 + layer * 311.7;
                                 const baseX = ((Math.sin(seed) * 43758.5453) % 1 + 1) % 1 * (W + 100) - 50;
                                 const baseY = ((Math.sin(seed * 1.73) * 24634.6345) % 1 + 1) % 1 * (ground + 30);
-                                const rx = (baseX + clock * driftSpeed + layer * 23) % (W + 100) - 50;
+                                const rx = ((baseX + clock * windDirection * driftSpeed + layer * 23) % (W + 100) + W + 100) % (W + 100) - 50;
                                 const ry = (baseY + clock * fallSpeed) % (ground + 30);
-                                const r = layer === 0 ? 1.65 : layer === 1 ? 1.25 : .9;
-                                x.fillStyle = layer === 0 ? '#e0f2ed' : '#c5e3e2';
-                                x.beginPath();
-                                x.ellipse(rx, ry, r, r * (2.8 + layer * .3), -.16 - windStrength * .34, 0, Math.PI * 2);
-                                x.fill()
+                                const r = layer === 0 ? 1.45 : layer === 1 ? 1.15 : .85;
+                                const angle = Math.atan2(windDirection * (.22 + windStrength * .72), 1);
+                                x.strokeStyle = layer === 0 ? '#e0f2ed' : '#c5e3e2';
+                                x.lineWidth = r * (1.25 + layer*.12); x.lineCap='round';
+                                x.beginPath(); x.moveTo(rx,ry); x.lineTo(rx+Math.sin(angle)*streak,ry+Math.cos(angle)*streak); x.stroke()
                             }
                         }
                         x.globalAlpha = .34;
@@ -1901,28 +1931,33 @@
                         h = Math.min(h, 190);
                         let lean = player.growthBias * .20 + Math.sin(clock * 1.7) * windStrength * .045 + stormGust * .065
                           , topX = lean * h;
-                        x.strokeStyle = '#477b45';
-                        x.lineWidth = Math.max(3, 6 - stage * .7);
+                        const woody=selectedSpecies==='sapling'||selectedSpecies==='shrub';
+                        const leafColor=selectedSpecies==='fern'?'#4f9369':selectedSpecies==='shrub'?'#7d9850':selectedSpecies==='sapling'?'#47784a':'#668f4d';
+                        x.strokeStyle = selectedSpecies==='sapling'?'#75533a':selectedSpecies==='shrub'?'#806344':'#477b45';
+                        x.lineWidth = selectedSpecies==='sapling'?Math.max(4,8-stage*.6):selectedSpecies==='shrub'?Math.max(3,7-stage*.6):Math.max(2.5,5-stage*.5);
                         x.lineCap = 'round';
                         x.beginPath();
                         x.moveTo(0, 2);
                         x.bezierCurveTo(lean * h * .08, -h * .28, lean * h * .72, -h * .62, topX, -h);
                         x.stroke();
-                        for (let q = 0; q < Math.max(1, Math.min(10, 2 + stage * 2 + level('broad') * 2 + Math.floor(player.grow / 2)) - Math.floor(leafDamage)); q++) {
-                            let t = .25 + q * .065
+                        const branchCount=selectedSpecies==='grass'?3:selectedSpecies==='fern'?7:selectedSpecies==='shrub'?8:selectedSpecies==='sapling'?5:6;
+                        for (let q = 0; q < Math.max(1, Math.min(branchCount, 2 + stage * 2 + level('broad') * 2 + Math.floor(player.grow / 2)) - Math.floor(leafDamage)); q++) {
+                            let t = selectedSpecies==='fern'?.20+q*.085:selectedSpecies==='shrub'?.28+q*.055:selectedSpecies==='sapling'?.38+q*.105:.25+q*.065
                               , yy = -h * t
                               , cx = topX * t
                               , side = q % 2 ? 1 : -1
-                              , len = 13 + level('broad') * 3 + stage * 2;
-                            x.strokeStyle = '#56884c';
+                              , len = (selectedSpecies==='fern'?20:selectedSpecies==='shrub'?15:selectedSpecies==='sapling'?23:selectedSpecies==='grass'?10:17) + level('broad') * 3 + stage * 2;
+                            x.strokeStyle = leafColor;
                             x.lineWidth = 2;
                             x.beginPath();
                             x.moveTo(cx, yy);
                             x.quadraticCurveTo(cx + side * len * .45, yy - 5, cx + side * len, yy - 9);
                             x.stroke();
-                            x.fillStyle = q % 3 === 0 ? '#8fb96c' : '#6fa45b';
+                            x.fillStyle = q % 3 === 0 ? (selectedSpecies==='fern'?'#85b77b':'#8fb96c') : leafColor;
                             x.beginPath();
-                            x.ellipse(cx + side * len * .65 + Math.sin(clock * 2 + q) * windStrength * 3, yy - 10, len * .72, 5, side * .28 + Math.sin(clock * 2 + q) * windStrength * .12, 0, Math.PI * 2);
+                            if(selectedSpecies==='fern'){x.ellipse(cx+side*len*.62,yy-10,len*.22,10,side*.5,0,Math.PI*2);x.ellipse(cx+side*len*.38,yy-7,len*.18,7,side*.5,0,Math.PI*2)}
+                            else if(selectedSpecies==='grass'){x.ellipse(cx+side*len*.62,yy-11,len*.82,2.7,side*.45,0,Math.PI*2)}
+                            else{x.ellipse(cx+side*len*.65+Math.sin(clock*2+q)*windStrength*3,yy-10,len*(selectedSpecies==='shrub'?.82:.72),selectedSpecies==='shrub'?7:5,side*.28+Math.sin(clock*2+q)*windStrength*.12,0,Math.PI*2)}
                             x.fill();
                             x.strokeStyle = '#b4d18a88';
                             x.lineWidth = .8;
@@ -1931,11 +1966,14 @@
                             x.lineTo(cx + side * len, yy - 10);
                             x.stroke()
                         }
-                        x.fillStyle = stage >= 2 ? '#e1b7d0' : '#a7c879';
-                        x.beginPath();
-                        x.ellipse(topX, -h - 3, stage >= 2 ? 6 : 4, stage >= 2 ? 9 : 6, lean, 0, Math.PI * 2);
-                        x.fill();
-                        if (unlocked('flower')) {
+                        x.fillStyle = selectedSpecies==='wildflower'?'#e1b7d0':stage>=2?'#e1b7d0':'#a7c879';
+                        x.beginPath();x.ellipse(topX,-h-3,selectedSpecies==='sapling'?8:stage>=2?6:4,selectedSpecies==='sapling'?5:stage>=2?9:6,lean,0,Math.PI*2);x.fill();
+                        if(selectedSpecies==='wildflower'){
+                            const bloom=['#e6a0bd','#e8d36f','#9fb8df','#e49b70','#b99bd4'][(day+2)%5];
+                            for(let q=0;q<5;q++){const fx=topX+(q-2)*9,fy=-h-7+Math.abs(q-2)*2;for(let pet=0;pet<6;pet++){const a=pet*Math.PI/3;x.fillStyle=bloom;x.beginPath();x.ellipse(fx+Math.cos(a)*4,fy+Math.sin(a)*4,2.8,4,a,0,Math.PI*2);x.fill()}x.fillStyle='#f3d879';x.beginPath();x.arc(fx,fy,2.3,0,Math.PI*2);x.fill()}
+                        }
+                        if(selectedSpecies==='sapling'){x.fillStyle='#315e3d';x.beginPath();x.ellipse(topX-12,-h+10,17,10,-.3,0,Math.PI*2);x.ellipse(topX+12,-h+7,18,11,.3,0,Math.PI*2);x.ellipse(topX,-h-3,19,13,0,0,Math.PI*2);x.fill()}
+                        if (unlocked('flower') && selectedSpecies!=='wildflower') {
                             let bloom = ['#e6a0bd', '#e8d36f', '#9fb8df', '#e49b70', '#b99bd4'];
                             for (let q = 0; q < 3; q++) {
                                 let fx = topX + (q - 1) * 10
@@ -2018,6 +2056,8 @@
                     )
                 }
                 function finish() {
+                    bestDays=Math.max(bestDays,day);try{localStorage.setItem('rootboundBestDays',String(bestDays))}catch(e){}
+                    checkSpeciesUnlocks();
                     dead = true;
                     run = false;
                     $('endText').textContent = `Your lineage survived ${day} days, reached the ${stageName().toLowerCase()} stage, and unlocked ${Object.values(levels).reduce( (a, b) => a + b, 0)} genetic adaptations.`;
@@ -2031,6 +2071,7 @@
                     draw();
                     requestAnimationFrame(loop)
                 }
+                renderSpeciesChoices();
                 $('start').onclick = () => {
                     $('intro').classList.add('hidden');
                     reset();
