@@ -289,6 +289,7 @@
             .species-choice.selected { border:2px solid var(--lime); background:#2b4531 }
             .species-choice:disabled { opacity:.45 }
             .species-choice small { display:block; color:#b4c4a8; font-weight:450; margin-top:4px }
+            .ecology-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}.eco-card{background:#20382a;border:1px solid #607b68;border-radius:12px;padding:11px}.eco-card b{display:block;font-size:19px;color:var(--lime);margin-top:3px}.eco-card small{color:var(--muted)}.eco-note{padding:10px 12px;border-left:3px solid var(--gold);background:#243629;border-radius:0 9px 9px 0;margin:8px 0;color:#dce6cf}
             .legend {
                 display: flex;
                 gap: 12px;
@@ -342,7 +343,7 @@
         <canvas id="world"></canvas>
         <div class="top">
             <div class="panel">
-                <div class="brand">FIELD ECOLOGY / 018 · ROOTBOUND v6.4</div>
+                <div class="brand">FIELD ECOLOGY / 019 · ROOTBOUND v6.5</div>
                 <div style="font-weight:900;font-size:19px">ROOTBOUND</div>
                 <div class="stats">
                     <span>
@@ -371,6 +372,9 @@
             </div>
         </div>
         <div class="toolbar">
+            <button id="ecologyBtn">🌿 Ecology</button>
+            <button id="seedBtn">✦ Sow seeds · 5 DNA</button>
+            <button id="soilBtn">♻ Enrich soil · 4 DNA</button>
             <button id="genesBtn">🧬 Genetics</button>
             <button id="rootBtn">＋ Roots · 3 DNA</button>
             <button id="canopyBtn">＋ Canopy branch · 4 DNA</button>
@@ -401,6 +405,7 @@
                 <button class="primary" id="start">Plant the seed →</button>
             </div>
         </div>
+        <div class="overlay hidden" id="ecology"><div class="modal"><div class="brand">MEADOW FIELD NOTES / ECOSYSTEM</div><h1>The living meadow</h1><p class="muted">This world is not waiting for you. Every plant draws from shared resources, changes the light, feeds the soil, and creates opportunities for other life.</p><div class="ecology-grid"><div class="eco-card"><small>PLANT SPECIES</small><b id="ecoSpecies">—</b><small id="ecoSpeciesDetail">Living diversity</small></div><div class="eco-card"><small>SOIL FERTILITY</small><b id="ecoFertility">—</b><small>Built by roots and decay</small></div><div class="eco-card"><small>SOIL ORGANIC MATTER</small><b id="ecoMatter">—</b><small>Dead growth becomes future life</small></div><div class="eco-card"><small>WILDLIFE</small><b id="ecoWildlife">—</b><small id="ecoWildlifeDetail">Pollinators and grazers</small></div></div><div class="eco-note" id="ecoStory">The meadow is establishing itself.</div><p class="muted" style="font-size:12px">Your interventions change the odds, not the outcome. A diverse meadow still needs room, water, sunlight, and time.</p><button id="closeEcology" class="primary">Return to meadow</button></div></div>
         <div class="overlay hidden" id="genes">
             <div class="modal">
                 <div class="brand">HERITABLE TRAITS / GENOME</div>
@@ -431,8 +436,9 @@
                 const c = document.getElementById('world')
                   , x = c.getContext('2d')
                   , $ = id => document.getElementById(id);
-                let W, H, D, ground = 0, cam = 0, run = false, pause = false, dead = false, last = 0, clock = 0, seasonClock = 0, flowerCycle = -1, flowerVisits = 0, nightSpawnDay = 0, day = 1, dna = 0, hp = 100, water = 65, stage = 0, player, plants = [], drops = [], critters = [], particles = [], keys = {}, tab = 'all', meadowDiscoveries = {}, hoveredMeadow = null, buzzAudio = null;
+                let W, H, D, ground = 0, cam = 0, run = false, pause = false, dead = false, last = 0, clock = 0, seasonClock = 0, flowerCycle = -1, flowerVisits = 0, nightSpawnDay = 0, day = 1, dna = 0, hp = 100, water = 65, stage = 0, player, plants = [], drops = [], critters = [], particles = [], keys = {}, tab = 'all', meadowDiscoveries = {}, hoveredMeadow = null, buzzAudio = null, soilFertility = .52, detritus = .12;
                 const soilY = () => H * .67;
+                let meadowLegacy={fertility:.52,species:{}};try{const saved=JSON.parse(localStorage.getItem('rootboundMeadowLegacy')||'null');if(saved&&saved.species)meadowLegacy=saved}catch(e){}
                 const genes = [{
                     id: 'taproot',
                     cat: 'roots',
@@ -603,7 +609,8 @@
                     $('hp').textContent = Math.ceil(hp);
                     $('water').textContent = Math.ceil(water);
                     $('hpbar').style.width = hp + '%';
-                    $('ecostats').textContent = critters.length + ' creatures · ' + plants.length + ' other plants';
+                    const diversity=new Set(plants.map(p=>p.kind)).size;$('ecostats').textContent=diversity+' species · '+critters.filter(c=>c.type==='pollinator').length+' pollinators';
+                    if($('ecoSpecies')){$('ecoSpecies').textContent=diversity+' / 5';$('ecoSpeciesDetail').textContent=plants.length+' plants · '+plants.filter(p=>p.seedling).length+' establishing';$('ecoFertility').textContent=Math.round(soilFertility*100)+'%';$('ecoMatter').textContent=Math.round(detritus*100)+'%';$('ecoWildlife').textContent=critters.length;$('ecoWildlifeDetail').textContent=critters.filter(c=>c.type==='pollinator').length+' pollinators · '+critters.filter(c=>c.type==='decomposer').length+' decomposers';$('ecoStory').textContent=soilFertility<.34?'The soil is becoming depleted. Dead growth and decomposers could help restore it.':diversity>=4?'Several plant strategies now share the meadow. Watch how shade and water shape their balance.':plants.length>30?'The meadow is filling in. Competition for light and water is increasing.':'The meadow is still establishing. Give seedlings time and protect the resources they need.'}
                     $('weather').textContent = (daylightAt() < .32 ? 'Night · nocturnal foragers' : 'Daylight · ' + (weatherMode === 'rain' ? 'rainfall' : weatherMode === 'dew' ? 'morning dew' : 'clear / mild'))
                 }
                 function reset() {
@@ -613,6 +620,7 @@
                     flowerVisits = 0;
                     nightSpawnDay = 0;
                     day = 1;
+                    soilFertility=clamp(.42+(meadowLegacy.fertility-.52)*.35,.30,.78);detritus=.12;
                     dna = 0;
                     hp = 100;
                     water = 65;
@@ -662,7 +670,8 @@
                     seedAge = 0;
                     for (let i = 0; i < 22; i++) {
                         const r = Math.random();
-                        const kind = r < .25 ? 'grass' : r < .43 ? 'fern' : r < .61 ? 'wildflower' : r < .82 ? 'shrub' : 'sapling';
+                        const legacyKinds=Object.keys(meadowLegacy.species||{}).filter(k=>meadowLegacy.species[k]>0);let kind;
+                        if(legacyKinds.length&&Math.random()<.28){const total=legacyKinds.reduce((n,k)=>n+meadowLegacy.species[k],0);let pick=Math.random()*total;kind=legacyKinds.find(k=>(pick-=meadowLegacy.species[k])<=0)||'grass'}else kind=r<.25?'grass':r<.43?'fern':r<.61?'wildflower':r<.82?'shrub':'sapling';
                         const cohort = i < 6 ? 'mature' : i < 14 ? 'established' : 'seedling';
                         const base = kind === 'sapling' ? 88 : kind === 'shrub' ? 48 : kind === 'fern' ? 32 : 21;
                         const size = cohort === 'mature' ? base * rand(1.12,1.38) : cohort === 'established' ? base * rand(.78,1.02) : base * rand(.22,.42);
@@ -675,7 +684,7 @@
                             phase: rand(0,6), seedling: cohort === 'seedling',
                             rootDepth: cohort === 'mature' ? rand(58,94) : cohort === 'established' ? rand(32,58) : rand(10,24),
                             rootSpread: cohort === 'mature' ? rand(48,78) : cohort === 'established' ? rand(28,48) : rand(12,24),
-                            rootPhase: rand(0,Math.PI*2), seedClock: rand(8,20)
+                            rootPhase: rand(0,Math.PI*2), seedClock: rand(8,20), soilMoisture:.42+soilFertility*.25
                         });
                     }
                     plants.sort( (a, b) => a.size - b.size);
@@ -809,7 +818,8 @@
                             uptake += draw;
                         }
                     }
-                    if (weatherMode === 'rain') for (const pocket of waterPockets) pocket.amount = Math.min(pocket.capacity || 78, pocket.amount + dt * .055);
+                    if(weatherMode==='rain'){for(const pocket of waterPockets)pocket.amount=Math.min(pocket.capacity||78,pocket.amount+dt*.055);soilFertility=clamp(soilFertility+dt*.00018,0,1)}
+                    detritus=clamp(detritus+dt*(plants.filter(p=>p.health<24).length*.0009)-dt*.00035,0,1);soilFertility=clamp(soilFertility+dt*(.00012+detritus*.00028)-dt*(.00008+plants.length*.000001),.12,.95);
                     let dew = weatherMode === 'dew' ? .42 : 0;
                     water = clamp(water + uptake * .9 + dew * dt - (dt * .22 / (1 + root * .45)), 0, 100);
                     player.rootCharge += uptake * .25;
@@ -936,7 +946,8 @@
                         const lightStress=shade*(1-p.shadeTolerance);
                         const competition=crowd*.045;
                         const seasonalBoost=(weatherMode==='rain'?.38:0)+(weatherMode==='dew'?.18:0);
-                        const vigor=.24+seasonalBoost-waterStress-lightStress*.28-competition;
+                        const nutrientStress=(1-soilFertility)*.22;
+                        const vigor=.24+seasonalBoost+soilFertility*.10-waterStress-lightStress*.28-competition-nutrientStress;
                         p.health=clamp(p.health+dt*vigor,0,100);
                         if(p.health>42 && p.size<(p.kind==='sapling'?142:p.kind==='shrub'?78:58))
                             p.size+=dt*(.42+p.health/210);
@@ -944,14 +955,16 @@
                         if(p.seedClock <= 0 && p.health > 68 && plants.length < 46 && p.age > .08) {
                             const spread = p.kind==='sapling'?rand(48,105):rand(22,62);
                             const sx=clamp(p.x+rand(-spread,spread),12,W-12);
+                            const localShade=canopies.reduce((n,cp)=>{const g=canopyGeometry(cp);return n+(Math.abs(g.cx-sx)<g.r?.5:0)},0);
+                            const localWet=waterPockets.reduce((n,q)=>n+(Math.abs(q.x-sx)<q.r*2&&q.amount>25?.12:0),0);
                             if(!plants.some(o=>Math.abs(o.x-sx)<18)) {
-                                const kind=p.kind==='sapling'?'sapling':p.kind==='shrub'?(Math.random()<.55?'shrub':'wildflower'):(Math.random()<.35?'fern':Math.random()<.55?'wildflower':'grass');
+                                let kind=p.kind==='sapling'?'sapling':p.kind==='shrub'?(Math.random()<.55?'shrub':'wildflower'):(Math.random()<.35?'fern':Math.random()<.55?'wildflower':'grass');if((localShade>.2||localWet>.12)&&Math.random()<.55)kind='fern';if(soilFertility<.32&&Math.random()<.6)kind='grass';
                                 plants.push({x:sx,size:kind==='sapling'?rand(8,15):rand(5,11),kind,health:48,age:0,waterNeed:kind==='sapling'?.75:kind==='shrub'?.58:.35,shadeTolerance:kind==='fern'?.85:kind==='sapling'?.25:.5,phase:rand(0,6),seedling:true,rootDepth:8,rootSpread:10,rootPhase:rand(0,Math.PI*2),soilMoisture:.55,seedClock:rand(14,25)});
                                 p.health-=3;
                             }
                             p.seedClock=rand(12,24);
                         }
-                        if(p.health<=0) plants.splice(i,1);
+                        if(p.health<=0){detritus=clamp(detritus+.012,0,1);soilFertility=clamp(soilFertility+.001,0,1);plants.splice(i,1)}
                     }
                     if (player.grow >= (4 + stage * 3)) {
                         player.grow = 0;
@@ -2057,6 +2070,7 @@
                 }
                 function finish() {
                     bestDays=Math.max(bestDays,day);try{localStorage.setItem('rootboundBestDays',String(bestDays))}catch(e){}
+                    const profile={};plants.forEach(p=>profile[p.kind]=(profile[p.kind]||0)+1);meadowLegacy={fertility:soilFertility,species:profile};try{localStorage.setItem('rootboundMeadowLegacy',JSON.stringify(meadowLegacy))}catch(e){}
                     checkSpeciesUnlocks();
                     dead = true;
                     run = false;
@@ -2144,6 +2158,10 @@
                     }
                 }
                 ;
+                $('ecologyBtn').onclick=()=>{if(!run||dead)return;pause=true;stats();$('ecology').classList.remove('hidden')};
+                $('closeEcology').onclick=()=>{$('ecology').classList.add('hidden');pause=false};
+                $('seedBtn').onclick=()=>{if(!run||dead||pause)return;if(dna<5){toast('Need 5 DNA to disperse seeds');return}if(plants.length>=46){toast('The meadow is already crowded');return}dna-=5;for(let i=0;i<3;i++){const sx=clamp(player.x+rand(-150,150),12,W-12);if(!plants.some(p=>Math.abs(p.x-sx)<18))plants.push({x:sx,size:rand(5,10),kind:['grass','wildflower','fern'][Math.floor(Math.random()*3)],health:54,age:0,waterNeed:.35,shadeTolerance:.7,phase:rand(0,6),seedling:true,rootDepth:8,rootSpread:10,rootPhase:rand(0,6),soilMoisture:clamp(.35+soilFertility*.35,.2,.85),seedClock:rand(12,20)})}toast('Seeds dispersed · new life enters the competition');stats()};
+                $('soilBtn').onclick=()=>{if(!run||dead||pause)return;if(dna<4){toast('Need 4 DNA to enrich the soil');return}dna-=4;detritus=clamp(detritus+.18,0,1);soilFertility=clamp(soilFertility+.12,0,1);for(const p of plants.filter(p=>Math.abs(p.x-player.x)<170))p.soilMoisture=clamp((p.soilMoisture||.4)+.12,0,1);toast('Organic matter added · nearby soil restored');stats()};
                 $('restartBtn').onclick = () => {
                     run = false;
                     $('genes').classList.add('hidden');
