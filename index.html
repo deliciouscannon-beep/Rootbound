@@ -337,7 +337,7 @@
         <canvas id="world"></canvas>
         <div class="top">
             <div class="panel">
-                <div class="brand">FIELD ECOLOGY / 009</div>
+                <div class="brand">FIELD ECOLOGY / 010 · ROOTBOUND v5.6</div>
                 <div style="font-weight:900;font-size:19px">ROOTBOUND</div>
                 <div class="stats">
                     <span>
@@ -1375,19 +1375,72 @@
                         x.fill();
                         x.restore()
                     }
-                    // Water pockets glow softly; discovery reveals their full color.
-                    for (const q of waterPockets) {
+                    // Underground water: irregular pooled shapes with depth, translucency and a living shimmer.
+                    for (let index = 0; index < waterPockets.length; index++) {
+                        const q = waterPockets[index];
+                        const rx = q.r * (.72 + q.amount * .28);
+                        const ry = q.r * .46;
+                        const visibility = q.discovered ? .96 : .24;
+                        const ripple = Math.sin(clock * 1.35 + index * 1.7);
+                        const shape = (scale = 1, wobble = 0) => {
+                            x.beginPath();
+                            for (let j = 0; j <= 32; j++) {
+                                const a = j / 32 * Math.PI * 2;
+                                const irregular = 1 + .13 * Math.sin(a * 3 + index * 1.9) + .075 * Math.sin(a * 5 - index) + .035 * Math.cos(a * 7 + clock * .22);
+                                const px = q.x + Math.cos(a) * rx * scale * irregular;
+                                const py = q.y + Math.sin(a) * ry * scale * irregular + Math.sin(a * 2 + clock * .8 + index) * wobble;
+                                if (j === 0) x.moveTo(px, py);
+                                else x.lineTo(px, py);
+                            }
+                            x.closePath()
+                        };
                         x.save();
-                        x.globalAlpha = q.discovered ? .95 : .28;
-                        x.fillStyle = '#77c7c7';
-                        x.shadowColor = '#83d5d1';
-                        x.shadowBlur = q.discovered ? 12 : 3;
-                        x.beginPath();
-                        x.ellipse(q.x, q.y, q.r * (.7 + q.amount * .3), q.r * .48, 0, 0, Math.PI * 2);
+                        // Diffuse moisture halo fades into surrounding earth.
+                        x.globalAlpha = visibility * (.16 + q.amount * .12);
+                        x.fillStyle = '#4db9c2';
+                        x.shadowColor = '#62cbd0';
+                        x.shadowBlur = q.discovered ? 20 : 7;
+                        shape(1.22, 1.2);
                         x.fill();
                         x.shadowBlur = 0;
-                        x.strokeStyle = '#c4e3d2';
-                        x.lineWidth = 1;
+
+                        // Deep blue-green center with a lighter translucent upper edge.
+                        const waterGradient = x.createLinearGradient(q.x, q.y - ry, q.x, q.y + ry);
+                        waterGradient.addColorStop(0, '#a1e3dc');
+                        waterGradient.addColorStop(.28, '#5fc2c5');
+                        waterGradient.addColorStop(.72, '#258b9b');
+                        waterGradient.addColorStop(1, '#17566c');
+                        x.globalAlpha = visibility * (.48 + q.amount * .42);
+                        x.fillStyle = waterGradient;
+                        shape(1, 1.5);
+                        x.fill();
+
+                        // Soft uneven shoreline and a faint inner edge, not a hard outlined oval.
+                        x.globalAlpha = visibility * .48;
+                        x.strokeStyle = '#a8e5db';
+                        x.lineWidth = 1.15;
+                        shape(.94, 1);
+                        x.stroke();
+                        x.globalAlpha = visibility * .22;
+                        x.strokeStyle = '#d5f4e8';
+                        x.lineWidth = .7;
+                        shape(.72, .7);
+                        x.stroke();
+
+                        // A few shifting surface glints make the pool read as water rather than a gem.
+                        x.globalAlpha = visibility * (.25 + q.amount * .25);
+                        x.strokeStyle = '#e0fff0';
+                        x.lineCap = 'round';
+                        x.lineWidth = 1.25;
+                        x.beginPath();
+                        x.moveTo(q.x - rx * .42 + ripple * 2, q.y - ry * .24);
+                        x.quadraticCurveTo(q.x - ripple * 1.5, q.y - ry * .42, q.x + rx * .16, q.y - ry * .2);
+                        x.stroke();
+                        x.globalAlpha = visibility * .18;
+                        x.lineWidth = .8;
+                        x.beginPath();
+                        x.moveTo(q.x + rx * .12, q.y + ry * .25);
+                        x.quadraticCurveTo(q.x + rx * .34, q.y + ry * .08 + ripple, q.x + rx * .52, q.y + ry * .17);
                         x.stroke();
                         x.restore()
                     }
