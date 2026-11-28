@@ -885,12 +885,7 @@
                             const g=canopyGeometry(cp), d=Math.abs(g.cx-p.x);
                             return n + (d<g.r ? .62*(1-d/g.r)*cp.level : 0);
                         },0);
-                        const playerShade = canopies.reduce((n,cp) => {
-                            if(cp.owner!=='player') return n;
-                            const g=canopyGeometry(cp), d=Math.abs(g.cx-p.x);
-                            return n + (d<g.r ? .62*(1-d/g.r)*cp.level : 0);
-                        },0);
-                        const shade = clamp(lightBlock+playerShade,0,.95);
+                        const shade = clamp(lightBlock,0,.95);
                         const waterStress = p.waterNeed * (water < 28 ? 1.25 : water < 50 ? .65 : .22);
                         const lightStress = shade * (1-p.shadeTolerance);
                         const competition = crowd * .055;
@@ -1792,7 +1787,7 @@
                     // Dynamic meadow population: individual plants grow, bend, flower, and fade as competition changes.
                     for (const p of plants.slice().sort((a,b)=>a.size-b.size)) {
                         const vitality=clamp(p.health/100,.12,1), sway=Math.sin(clock*1.5+(p.phase||0))*windStrength*3;
-                        const h=p.size*(p.seedling?.72:1), wilt=1-vitality;
+                        const h=p.size*(p.seedling ? .72 : 1), wilt=1-vitality;
                         x.save(); x.translate(p.x,ground); x.globalAlpha=.42+vitality*.58;
                         if(p.kind==='sapling') {
                             x.strokeStyle='#75533a'; x.lineWidth=Math.max(2,h*.065); x.beginPath(); x.moveTo(0,0); x.quadraticCurveTo(sway,-h*.52,sway*.5,-h); x.stroke();
