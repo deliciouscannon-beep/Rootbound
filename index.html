@@ -337,7 +337,7 @@
         <canvas id="world"></canvas>
         <div class="top">
             <div class="panel">
-                <div class="brand">FIELD ECOLOGY / 013 · ROOTBOUND v5.9</div>
+                <div class="brand">FIELD ECOLOGY / 014 · ROOTBOUND v6.0</div>
                 <div style="font-weight:900;font-size:19px">ROOTBOUND</div>
                 <div class="stats">
                     <span>
@@ -872,19 +872,45 @@
                             }
                         }
                     }
-                    for (let p of plants) {
-                        let localShade = canopies.reduce( (v, cp) => {
-                            let g = canopyGeometry(cp)
-                              , d = Math.abs(g.cx - p.x);
-                            return v + (d < g.r ? .62 * (1 - d / g.r) * cp.level : 0)
+                    // Neighboring plants now compete for real resources and can spread, decline, or die.
+                    for (let i = plants.length - 1; i >= 0; i--) {
+                        const p = plants[i];
+                        p.waterNeed = p.waterNeed ?? (p.kind === 'sapling' ? .75 : p.kind === 'shrub' ? .58 : .35);
+                        p.shadeTolerance = p.shadeTolerance ?? (p.kind === 'fern' ? .85 : p.kind === 'sapling' ? .25 : .5);
+                        p.age = (p.age || 0) + dt * .003;
+                        p.seedClock = (p.seedClock || rand(5, 13)) - dt;
+                        const nearby = plants.filter(o => o !== p && Math.abs(o.x - p.x) < 76);
+                        const crowd = nearby.reduce((n,o) => n + (1 - Math.abs(o.x-p.x)/76), 0);
+                        const lightBlock = canopies.reduce((n,cp) => {
+                            const g=canopyGeometry(cp), d=Math.abs(g.cx-p.x);
+                            return n + (d<g.r ? .62*(1-d/g.r)*cp.level : 0);
+                        },0);
+                        const playerShade = canopies.reduce((n,cp) => {
+                            if(cp.owner!=='player') return n;
+                            const g=canopyGeometry(cp), d=Math.abs(g.cx-p.x);
+                            return n + (d<g.r ? .62*(1-d/g.r)*cp.level : 0);
+                        },0);
+                        const shade = clamp(lightBlock+playerShade,0,.95);
+                        const waterStress = p.waterNeed * (water < 28 ? 1.25 : water < 50 ? .65 : .22);
+                        const lightStress = shade * (1-p.shadeTolerance);
+                        const competition = crowd * .055;
+                        const seasonalBoost = (weatherMode==='rain' ? .42 : 0) + (weatherMode==='dew' ? .22 : 0);
+                        const vigor = .12 + seasonalBoost - waterStress - lightStress*.34 - competition;
+                        p.health = clamp(p.health + dt*vigor, 0, 100);
+                        if(p.health > 58 && p.size < (p.kind==='sapling'?118:p.kind==='shrub'?66:48))
+                            p.size += dt * (.12 + p.health/500);
+                        if(p.health < 28) p.size = Math.max(7,p.size-dt*.18);
+                        if(p.seedClock <= 0 && p.health > 68 && plants.length < 46 && p.age > .08) {
+                            const spread = p.kind==='sapling'?rand(48,105):rand(22,62);
+                            const sx=clamp(p.x+rand(-spread,spread),12,W-12);
+                            if(!plants.some(o=>Math.abs(o.x-sx)<18)) {
+                                const kind=p.kind==='sapling'?'sapling':p.kind==='shrub'?(Math.random()<.55?'shrub':'wildflower'):(Math.random()<.35?'fern':Math.random()<.55?'wildflower':'grass');
+                                plants.push({x:sx,size:kind==='sapling'?rand(18,30):rand(9,20),kind,health:42,age:0,waterNeed:kind==='sapling'?.75:kind==='shrub'?.58:.35,shadeTolerance:kind==='fern'?.85:kind==='sapling'?.25:.5,phase:rand(0,6),seedling:true});
+                                p.health-=3;
+                            }
+                            p.seedClock=rand(12,24);
                         }
-                        , 0);
-                        let localCrowd = plants.reduce( (v, o) => v + (o !== p && Math.abs(o.x - p.x) < 48 ? 1 : 0), 0);
-                        let vigor = (weatherMode === 'rain' ? .35 : 0) + (weatherMode === 'dew' ? .18 : 0) - p.waterNeed * .12 - localShade * (1 - p.shadeTolerance) - localCrowd * .012;
-                        p.health = clamp(p.health + dt * vigor, 0, 100);
-                        p.age += dt * .002;
-                        if (p.health < 8)
-                            p.health = 8;
+                        if(p.health<=0) plants.splice(i,1);
                     }
                     if (player.grow >= (4 + stage * 3)) {
                         player.grow = 0;
@@ -1763,6 +1789,24 @@
                         x.restore()
                     }
                     drawPermanentMeadow();
+                    // Dynamic meadow population: individual plants grow, bend, flower, and fade as competition changes.
+                    for (const p of plants.slice().sort((a,b)=>a.size-b.size)) {
+                        const vitality=clamp(p.health/100,.12,1), sway=Math.sin(clock*1.5+(p.phase||0))*windStrength*3;
+                        const h=p.size*(p.seedling?.72:1), wilt=1-vitality;
+                        x.save(); x.translate(p.x,ground); x.globalAlpha=.42+vitality*.58;
+                        if(p.kind==='sapling') {
+                            x.strokeStyle='#75533a'; x.lineWidth=Math.max(2,h*.065); x.beginPath(); x.moveTo(0,0); x.quadraticCurveTo(sway,-h*.52,sway*.5,-h); x.stroke();
+                            for(let k=0;k<5;k++) { const yy=-h*(.35+k*.115), side=k%2?1:-1; x.fillStyle=vitality<.35?'#817b55':['#315e3d','#47784a','#648b52'][k%3]; x.beginPath(); x.ellipse(sway*.4+side*h*.14,yy,h*(.18-wilt*.035),h*.09,side*.18,0,Math.PI*2); x.fill(); }
+                        } else if(p.kind==='shrub'||p.kind==='fern') {
+                            for(let k=0;k<7;k++) { const a=k*Math.PI*2/7, rr=h*(p.kind==='fern'?.34:.22); x.fillStyle=vitality<.35?'#8c805c':['#527e49','#699456','#7fa45e'][k%3]; x.beginPath(); x.ellipse(Math.cos(a)*rr+sway,-h*.38+Math.sin(a)*rr*.45,h*(p.kind==='fern'?.15:.2),h*.12,a*.35,0,Math.PI*2); x.fill(); }
+                        } else {
+                            x.strokeStyle=vitality<.35?'#9b8b58':'#66894e'; x.lineWidth=2;
+                            for(let k=0;k<5;k++) { const side=(k-2)*.23, top=-h*(.7+Math.sin(k*2)*.16); x.beginPath(); x.moveTo(0,0); x.quadraticCurveTo(side*h*.45+sway,top*.55,side*h,top); x.stroke(); }
+                            if(p.kind==='wildflower'&&vitality>.35) { x.fillStyle='#e5b8c2'; x.beginPath(); x.arc(sway,-h*.78,3.2,0,Math.PI*2); x.fill(); x.fillStyle='#f2d778'; x.beginPath(); x.arc(sway,-h*.78,1.3,0,Math.PI*2); x.fill(); }
+                        }
+                        if(p.seedling) { x.fillStyle='#a9c77b'; x.beginPath(); x.ellipse(sway,-h*.55,3,5,sway*.03,0,Math.PI*2); x.fill(); }
+                        x.restore();
+                    }
                     // Small mammals forage at night; other ecosystem animals remain visible by day.
                     for (const b of critters) {
                         if (b.type === 'decomposer')
