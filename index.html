@@ -337,7 +337,7 @@
         <canvas id="world"></canvas>
         <div class="top">
             <div class="panel">
-                <div class="brand">FIELD ECOLOGY / 010 · ROOTBOUND v5.6</div>
+                <div class="brand">FIELD ECOLOGY / 011 · ROOTBOUND v5.7</div>
                 <div style="font-weight:900;font-size:19px">ROOTBOUND</div>
                 <div class="stats">
                     <span>
@@ -423,7 +423,7 @@
                 const c = document.getElementById('world')
                   , x = c.getContext('2d')
                   , $ = id => document.getElementById(id);
-                let W, H, D, ground = 0, cam = 0, run = false, pause = false, dead = false, last = 0, clock = 0, seasonClock = 0, flowerCycle = -1, flowerVisits = 0, nightSpawnDay = 0, day = 1, dna = 0, hp = 100, water = 65, stage = 0, player, plants = [], drops = [], critters = [], particles = [], keys = {}, tab = 'all';
+                let W, H, D, ground = 0, cam = 0, run = false, pause = false, dead = false, last = 0, clock = 0, seasonClock = 0, flowerCycle = -1, flowerVisits = 0, nightSpawnDay = 0, day = 1, dna = 0, hp = 100, water = 65, stage = 0, player, plants = [], drops = [], critters = [], particles = [], keys = {}, tab = 'all', meadowDiscoveries = {}, hoveredMeadow = null, buzzAudio = null;
                 const soilY = () => H * .67;
                 const genes = [{
                     id: 'taproot',
@@ -908,6 +908,76 @@
                     if (hp <= 0)
                         finish()
                 }
+                function meadowHit(px, py) {
+                    const flora = [[.035,'grass',22],[.075,'fern',38],[.125,'wildflower',25],[.175,'shrub',52],[.225,'grass',27],[.275,'wildflower',30],[.325,'sapling',104],[.375,'fern',36],[.425,'grass',22],[.475,'shrub',48],[.525,'wildflower',26],[.575,'grass',25],[.625,'fern',39],[.675,'sapling',92],[.725,'grass',24],[.775,'shrub',50],[.825,'wildflower',27],[.875,'fern',35],[.925,'grass',23],[.97,'wildflower',25]];
+                    for (let i = 0; i < flora.length; i++) {
+                        const [f,kind,size] = flora[i], fx = clamp(W * f,10,W-10);
+                        const h = size * (W < 520 ? .72 : 1);
+                        const radius = kind === 'sapling' ? 39 : kind === 'shrub' ? 25 : 18;
+                        if (Math.abs(px - fx) < radius && py > ground - h - 18 && py < ground + 12)
+                            return {id:'plant-'+i, kind, tree:kind==='sapling', x:fx, y:ground-h*.5};
+                    }
+                    for (let i = 0; i < 4; i++) {
+                        const bx = (W * (.16 + i * .22) + Math.sin(clock * .8 + i * 2.1) * 24 + W) % W;
+                        const by = ground - 75 - ((i * 23 + Math.sin(clock * 1.7 + i) * 12) % 54);
+                        if (Math.hypot(px-bx,py-by) < 17) return {id:'bee-'+i,kind:'bee',x:bx,y:by};
+                    }
+                    return null;
+                }
+                function buzzBee() {
+                    try {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioCtx) return;
+                        if (!buzzAudio) buzzAudio = new AudioCtx();
+                        if (buzzAudio.state === 'suspended') buzzAudio.resume();
+                        const now = buzzAudio.currentTime, gain = buzzAudio.createGain();
+                        const osc = buzzAudio.createOscillator(), wobble = buzzAudio.createOscillator(), wobbleGain = buzzAudio.createGain();
+                        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(185,now); osc.frequency.exponentialRampToValueAtTime(125,now+.22);
+                        wobble.type = 'sine'; wobble.frequency.value = 34; wobbleGain.gain.value = 22;
+                        wobble.connect(wobbleGain); wobbleGain.connect(osc.frequency);
+                        gain.gain.setValueAtTime(.0001,now); gain.gain.exponentialRampToValueAtTime(.045,now+.025); gain.gain.exponentialRampToValueAtTime(.0001,now+.28);
+                        osc.connect(gain); gain.connect(buzzAudio.destination);
+                        osc.start(now); wobble.start(now); osc.stop(now+.3); wobble.stop(now+.3);
+                    } catch(e) {}
+                }
+                function interactMeadow(hit, action) {
+                    if (!hit || !run || pause || dead) return;
+                    if (hit.kind === 'bee') {
+                        buzzBee();
+                        if (!meadowDiscoveries.beeBonus) {
+                            meadowDiscoveries.beeBonus = true; dna += 1; stats();
+                            toast('BZZZT! A curious pollinator leaves a pollen mote · +1 DNA');
+                        } else toast('Bzzzz! The bee zips away.');
+                        return;
+                    }
+                    if (hit.tree && action === 'hover' && !meadowDiscoveries.treeFound) {
+                        meadowDiscoveries.treeFound = true; dna += 1; stats();
+                        toast('You found the tree! An old seed cache glimmers in its roots · +1 DNA');
+                        return;
+                    }
+                    if (action === 'click' && !meadowDiscoveries[hit.id]) {
+                        meadowDiscoveries[hit.id] = true;
+                        dna += hit.tree ? 2 : 1;
+                        stats();
+                        for (let i=0;i<7;i++) particles.push({x:hit.x+rand(-7,7),y:hit.y+rand(-5,5),vx:rand(-18,18),vy:rand(-35,-12),life:rand(.45,.9),color:hit.tree?'#d9bd70':'#a9ce83'});
+                        toast(hit.tree ? 'The old tree shares its seed bank · +2 DNA' : 'You discovered a tiny meadow secret · +1 DNA');
+                    } else if (action === 'click') toast('You already found this little meadow secret.');
+                }
+                c.addEventListener('pointermove', e => {
+                    const rect=c.getBoundingClientRect(), px=(e.clientX-rect.left)*W/rect.width, py=(e.clientY-rect.top)*H/rect.height;
+                    const hit=meadowHit(px,py), id=hit&&hit.id;
+                    c.style.cursor=hit?'pointer':'default';
+                    if (id !== hoveredMeadow) {
+                        hoveredMeadow=id;
+                        if (hit && hit.tree && !meadowDiscoveries.treeFound) interactMeadow(hit,'hover');
+                    }
+                });
+                c.addEventListener('pointerleave',()=>{hoveredMeadow=null;c.style.cursor='default'});
+                c.addEventListener('pointerdown', e => {
+                    if (e.button !== undefined && e.button !== 0) return;
+                    const rect=c.getBoundingClientRect(), px=(e.clientX-rect.left)*W/rect.width, py=(e.clientY-rect.top)*H/rect.height;
+                    interactMeadow(meadowHit(px,py),'click');
+                });
                 function drawPermanentMeadow() {
                     // This is a visual set, separate from the simulated population arrays. It cannot
                     // be cleared by germination, grazing, or population updates.
