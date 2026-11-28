@@ -1121,36 +1121,70 @@
                         x.ellipse(xx, ground - 12, 30 + ((i * 17) % 13), 38 + ((i * 23) % 28), 0, Math.PI, 0);
                         x.fill()
                     }
-                    // Lush field edge: layered turf, mossy hummocks, clover and varied grass blades.
-                    let turf = x.createLinearGradient(0, ground - 16, 0, ground + 10);
+                    // Soil base first, so the turf can blend over its upper edge rather than sit as a hard strip.
+                    let sg = x.createLinearGradient(0, ground - 2, 0, H);
+                    sg.addColorStop(0, '#987254');
+                    sg.addColorStop(.35, '#765640');
+                    sg.addColorStop(1, '#493b32');
+                    x.fillStyle = sg;
+                    x.fillRect(0, ground, W, H - ground);
+
+                    // Lush field edge: a soft, irregular living transition from grass into earth.
+                    let turf = x.createLinearGradient(0, ground - 25, 0, ground + 20);
                     turf.addColorStop(0, '#668b50');
-                    turf.addColorStop(.38, '#527d45');
-                    turf.addColorStop(1, '#80684b');
+                    turf.addColorStop(.34, '#527d45');
+                    turf.addColorStop(.62, '#607b49');
+                    turf.addColorStop(.82, '#80684b');
+                    turf.addColorStop(1, '#987254');
                     x.fillStyle = turf;
-                    x.fillRect(0, ground - 13, W, 23);
-                    // Irregular moss and groundcover patches soften the soil boundary.
-                    for (let i = 0; i < W / 34 + 2; i++) {
-                        let xx = (i * 34 + 9) % W, yy = ground - 7 + Math.sin(i * 2.17) * 3;
+                    x.fillRect(0, ground - 25, W, 45);
+
+                    // Uneven moss, tiny soil clods and fine roots make the boundary porous.
+                    for (let i = 0; i < W / 24 + 2; i++) {
+                        let xx = (i * 24 + 7) % W;
+                        let yy = ground - 3 + Math.sin(i * 2.17) * 5;
+                        x.globalAlpha = .34 + (i % 3) * .08;
                         x.fillStyle = ['#779b58', '#86a866', '#5f874b', '#9aad68'][i % 4];
-                        x.globalAlpha = .52;
                         x.beginPath();
-                        x.ellipse(xx, yy, 17 + (i % 3) * 4, 4 + (i % 2) * 2, Math.sin(i) * .12, 0, Math.PI * 2);
+                        x.ellipse(xx, yy, 12 + (i % 4) * 4, 4 + (i % 3) * 2, Math.sin(i) * .18, 0, Math.PI * 2);
+                        x.fill();
+                        x.globalAlpha = .22;
+                        x.fillStyle = '#493b32';
+                        x.beginPath();
+                        x.ellipse(xx + 8, ground + 5 + (i % 4) * 2, 3 + (i % 3), 1.4, Math.sin(i * 1.4) * .2, 0, Math.PI * 2);
                         x.fill()
                     }
                     x.globalAlpha = 1;
-                    // Fine grass blades in several depths; roots fixed while tips sway.
-                    for (let i = 0; i < W / 7; i++) {
-                        let xx = i * 7 + ((i * 13) % 5), h = 5 + (i * 17 % 15);
+
+                    // Grass blades emerge at varied depths, including from just below the soil line.
+                    for (let i = 0; i < W / 6; i++) {
+                        let xx = i * 6 + ((i * 13) % 5);
+                        let h = 5 + (i * 17 % 16);
+                        let baseY = ground + ((i % 5) - 2) * 2.1;
                         let lean = Math.sin(clock * .65 + i * 1.71) * (.8 + windStrength * 6) + Math.sin(i * 2.3) * 2;
                         let shade = ['#365f39', '#477746', '#6e984e', '#91a95d', '#a0b36c'][i % 5];
                         x.strokeStyle = shade;
                         x.globalAlpha = .72 + (i % 3) * .09;
                         x.lineWidth = i % 5 === 0 ? 1.8 : 1.15;
                         x.beginPath();
-                        x.moveTo(xx, ground + 1);
-                        x.quadraticCurveTo(xx + lean * .45, ground - h * .58, xx + lean, ground - h);
+                        x.moveTo(xx, baseY + 4);
+                        x.quadraticCurveTo(xx + lean * .45, baseY - h * .58, xx + lean, baseY - h);
                         x.stroke()
                     }
+
+                    // Short shoots and moss soften the silhouette at the exact grass/earth join.
+                    for (let i = 0; i < W / 13; i++) {
+                        let xx = (i * 13 + 4) % W;
+                        let yy = ground + Math.sin(i * 2.8) * 3;
+                        x.strokeStyle = i % 2 ? '#527c43' : '#789653';
+                        x.globalAlpha = .7;
+                        x.lineWidth = 1;
+                        x.beginPath();
+                        x.moveTo(xx, yy + 5);
+                        x.quadraticCurveTo(xx - 2 + Math.sin(i) * 2, yy, xx + Math.sin(i * 1.7) * 3, yy - 5 - (i % 3) * 2);
+                        x.stroke()
+                    }
+
                     // Small clover leaves and tiny meadow flowers enrich foreground.
                     for (let i = 0; i < W / 47; i++) {
                         let xx = (i * 47 + 19) % W, yy = ground - 5 - (i % 3) * 2;
@@ -1170,26 +1204,19 @@
                         }
                     }
                     x.globalAlpha = 1;
-                    // A broken, organic turf edge hides the hard raised-bed silhouette.
+                    // A softly broken turf edge; no single straight line separates the two materials.
                     x.save();
-                    x.globalAlpha = .9;
+                    x.globalAlpha = .48;
                     x.strokeStyle = '#527c43';
-                    x.lineWidth = 3;
+                    x.lineWidth = 2;
                     x.beginPath();
-                    x.moveTo(0, ground + 2);
-                    for (let xx = 0; xx <= W; xx += 12) {
-                        let yy = ground - 9 + Math.sin(xx * .043) * 2.1 + Math.sin(xx * .13) * 1.2;
+                    x.moveTo(0, ground + 1);
+                    for (let xx = 0; xx <= W; xx += 9) {
+                        let yy = ground - 3 + Math.sin(xx * .043) * 4 + Math.sin(xx * .13) * 2.2;
                         x.lineTo(xx, yy)
                     }
                     x.stroke();
                     x.restore();
-                    // soil strata
-                    let sg = x.createLinearGradient(0, ground, 0, H);
-                    sg.addColorStop(0, '#987254');
-                    sg.addColorStop(.35, '#765640');
-                    sg.addColorStop(1, '#493b32');
-                    x.fillStyle = sg;
-                    x.fillRect(0, ground, W, H - ground);
                     for (let layer = 1; layer < 4; layer++) {
                         x.strokeStyle = '#d6a56a20';
                         x.lineWidth = 1;
