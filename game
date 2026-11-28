@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+        <meta name="theme-color" content="#101b15">
+        <title>ROOTBOUND — Living World</title>
+        <style>
+            :root {
+                --bg: #17231f;
+                --panel: #20332b;
+                --line: #607b68;
+                --ink: #edf2df;
+                --muted: #b5c5b2;
+                --lime: #c6df91;
+                --gold: #e9c77c;
+                --blue: #8fcbd0
+            }
+
+            * {
+                box-sizing: border-box
+            }
+
+            body {
+                margin: 0;
+                background: var(--bg);
+                color: var(--ink);
+                font: 14px system-ui,-apple-system,sans-serif;
+                overflow: hidden
+            }
+
+            canvas {
+                width: 100vw;
+                height: 100dvh;
+                display: block;
+                touch-action: none
+            }
+
+            .top {
+                position: fixed;
+                top: 9px;
+                left: 9px;
+                right: 9px;
+                display: flex;
+                justify-content: space-between;
+                gap: 8px;
+                pointer-events: none
+            }
+
+            .panel {
+                background: #14241edb;
+                border: 1px solid #78916b55;
+                border-radius: 15px;
+                padding: 10px 13px;
+                backdrop-filter: blur(10px);
+                box-shadow: 0 8px 28px #10201935
+            }
+
+            .stats {
+                font-size: 12px;
+                color: var(--muted);
+                display: flex;
+                gap: 10px;
+                flex-wrap: wrap
+            }
+
+            .stats b {
+                color: var(--ink)
+            }
+
+            .brand {
+                color: var(--lime);
+                font-size: 10px;
+                letter-spacing: .2em;
+                font-weight: 900
+            }
+
+            .topright {
+                max-width: 45%;
+                text-align: right;
+                font-size: 11px;
+                color: var(--muted)
+            }
+
+            .toolbar {
+                position: fixed;
+                bottom: 10px;
+                left: 50%;
+                transform: translateX(-50%);
+                display: flex;
+                gap: 7px;
+                z-index: 2;
+                max-width: 96vw;
+                flex-wrap: wrap;
+                justify-content: center
+            }
+
+            button {
+                font: inherit;
+                font-weight: 750;
+                color: var(--ink);
+                background: #30483a;
+                border: 1px solid #78927a88;
+                border-radius: 12px;
+                padding: 10px 13px;
+                cursor: pointer
+            }
+
+            button:active {
+                transform: scale(.97)
+            }
+
+            button.primary {
+                background: var(--lime);
+                color: #182417;
+                border: 0
+            }
+
+            .overlay {
+                position: fixed;
+                inset: 0;
+                background: #07110de8;
+                z-index: 5;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 14px
+            }
+
+            .modal {
+                width: min(760px,100%);
+                max-height: 92dvh;
+                overflow: auto;
+                background: #15271d;
+                border: 1px solid var(--line);
+                border-radius: 20px;
+                padding: 20px;
+                box-shadow: 0 20px 70px #0009
+            }
+
+            .modal h1 {
+                font-size: clamp(28px,7vw,48px);
+                line-height: 1;
+                margin: 8px 0 12px;
+                letter-spacing: -.05em
+            }
+
+            .muted {
+                color: var(--muted)
+            }
+
+            .tabs {
+                display: flex;
+                gap: 6px;
+                flex-wrap: wrap;
+                margin: 12px 0
+            }
+
+            .tabs button.active {
+                background: var(--lime);
+                color: #152319
+            }
+
+            .grid {
+                display: grid;
+                grid-template-columns: repeat(2,minmax(0,1fr));
+                gap: 9px
+            }
+
+            .gene {
+                border: 1px solid #526b4e;
+                background: #1d3325;
+                border-radius: 13px;
+                padding: 12px;
+                text-align: left;
+                min-height: 112px
+            }
+
+            .gene:disabled {
+                opacity: .38
+            }
+
+            .gene small {
+                display: block;
+                color: #b4c4a8;
+                margin-top: 5px;
+                font-weight: 450
+            }
+
+            .gene strong {
+                display: block;
+                margin-top: 4px
+            }
+
+            .cost {
+                color: var(--gold);
+                font-size: 11px
+            }
+
+            .bar {
+                height: 6px;
+                background: #304334;
+                border-radius: 8px;
+                overflow: hidden;
+                margin-top: 5px
+            }
+
+            .bar i {
+                display: block;
+                height: 100%;
+                background: var(--lime)
+            }
+
+            #toast {
+                position: fixed;
+                top: 85px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: #1b3022;
+                border: 1px solid #657d55;
+                border-radius: 30px;
+                padding: 8px 14px;
+                opacity: 0;
+                transition: .2s;
+                z-index: 4;
+                pointer-events: none
+            }
+
+            .mobilepad {
+                position: fixed;
+                bottom: 78px;
+                left: 12px;
+                display: grid;
+                grid-template-columns: 42px 42px 42px;
+                grid-template-rows: 42px 42px;
+                gap: 3px;
+                z-index: 2
+            }
+
+            .mobilepad button {
+                padding: 0;
+                opacity: .82;
+                background: #182a20cc
+            }
+
+            .mobilepad .up {
+                display: none
+            }
+
+            .mobilepad .down {
+                display: none
+            }
+
+            .mobilepad .left {
+                grid-column: 1;
+                grid-row: 1
+            }
+
+            .mobilepad .right {
+                grid-column: 3;
+                grid-row: 1
+            }
+
+            .mobilepad .up {
+                grid-column: 2
+            }
+
+            .mobilepad .left {
+                grid-column: 1;
+                grid-row: 2
+            }
+
+            .mobilepad .down {
+                grid-column: 2;
+                grid-row: 2
+            }
+
+            .mobilepad .right {
+                grid-column: 3;
+                grid-row: 2
+            }
+
+            .hidden {
+                display: none!important
+            }
+
+            .legend {
+                display: flex;
+                gap: 12px;
+                flex-wrap: wrap;
+                color: var(--muted);
+                font-size: 11px;
+                margin-top: 8px
+            }
+
+            @media(min-width: 850px) {
+                .mobilepad {
+                    display:none
+                }
+            }
+
+            @media(max-width: 520px) {
+                .grid {
+                    grid-template-columns:1fr
+                }
+
+                .modal {
+                    padding: 15px
+                }
+
+                .gene {
+                    min-height: 0
+                }
+
+                .toolbar button {
+                    padding: 9px 10px;
+                    font-size: 12px
+                }
+
+                .top {
+                    top: 6px;
+                    left: 6px;
+                    right: 6px
+                }
+
+                .panel {
+                    padding: 8px
+                }
+
+                .topright {
+                    max-width: 42%
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <canvas id="world"></canvas>
+        <div class="top">
+            <div class="panel">
+                <div class="brand">FIELD ECOLOGY / 008</div>
+                <div style="font-weight:900;font-size:19px">ROOTBOUND</div>
+                <div class="stats">
+                    <span>
+                        DAY <b id="day">1</b>
+                    </span>
+                    <span>
+                        DNA <b id="dna">0</b>
+                    </span>
+                    <span>
+                        STAGE <b id="stage">SEEDLING</b>
+                    </span>
+                </div>
+                <div class="stats" style="margin-top:5px">
+                    VITALITY <b id="hp">100</b> · SOIL WATER <b id="water">65</b>
+                </div>
+                <div class="bar" style="width:150px">
+                    <i id="hpbar" style="width:100%"></i>
+                </div>
+            </div>
+            <div class="panel topright">
+                <div class="brand">THE MEADOW</div>
+                <b id="weather">Clear / mild</b>
+                <div id="ecostats">3 species nearby</div>
+                <div>LEAN: ← / → or A / D</div>
+                <div>Lean holds its direction until changed</div>
+            </div>
+        </div>
+        <div class="toolbar">
+            <button id="genesBtn">🧬 Genetics</button>
+            <button id="rootBtn">＋ Roots · 3 DNA</button>
+            <button id="canopyBtn">＋ Canopy branch · 4 DNA</button>
+            <button id="pauseBtn">Ⅱ Pause</button>
+            <button id="restartBtn">↻ Restart</button>
+        </div>
+        <div class="mobilepad" id="pad">
+            <button class="up" data-k="ArrowUp">▲</button>
+            <button class="left" data-k="ArrowLeft">◀</button>
+            <button class="down" data-k="ArrowDown">▼</button>
+            <button class="right" data-k="ArrowRight">▶</button>
+        </div>
+        <div id="toast"></div>
+        <div class="overlay" id="intro">
+            <div class="modal">
+                <div class="brand">A LIVING WORLD EXPERIMENT</div>
+                <h1>
+                    Grow into<br>your own species.
+                </h1>
+                <p class="muted">You arrive as a seed in an already-living meadow. The established plants remain around you as you germinate and compete. Develop a living habitat in place: guide vertical growth, reach hidden water, and build an attached canopy that shades competing plants. At night, rabbits and mice emerge to browse young growth.</p>
+                <p>
+                    <b>Develop:</b> your plant stays rooted in one place. Lean left or right to guide new vertical growth. Spend DNA to expand roots toward underground water pockets or grow attached canopy branches that shade neighboring plants.
+                </p>
+                <p class="muted">Think like a living city builder: balance sunlight, water, and space as your ecosystem develops.</p>
+                <button class="primary" id="start">Plant the seed →</button>
+            </div>
+        </div>
+        <div class="overlay hidden" id="genes">
+            <div class="modal">
+                <div class="brand">HERITABLE TRAITS / GENOME</div>
+                <h1>Genetics</h1>
+                <p class="muted">Spend DNA on adaptations. Traits have different strengths; build a specialist or a generalist.</p>
+                <div class="tabs">
+                    <button class="active" data-tab="all">All traits</button>
+                    <button data-tab="roots">Roots</button>
+                    <button data-tab="leaves">Leaves</button>
+                    <button data-tab="defense">Defense</button>
+                    <button data-tab="repro">Reproduction</button>
+                </div>
+                <div class="grid" id="geneList"></div>
+                <p class="muted" style="font-size:11px;margin-top:12px">DNA comes steadily from photosynthesis and water access. Flowering and fungal partnerships provide limited ecosystem bonuses, not runaway passive income. Unlocks are permanent for this run.</p>
+                <button id="closeGenes" class="primary">Back to world</button>
+            </div>
+        </div>
+        <div class="overlay hidden" id="end">
+            <div class="modal">
+                <div class="brand">LINEAGE LOST</div>
+                <h1>Your plant has withered.</h1>
+                <p id="endText" class="muted"></p>
+                <button class="primary" id="again">Begin a new lineage →</button>
+            </div>
+        </div>
+        <script>
+            ( () => {
+                const c = document.getElementById('world')
+                  , x = c.getContext('2d')
+                  , $ = id => document.getElementById(id);
+                let W, H, D, ground = 0, cam = 0, run = false, pause = false, dead = false, last = 0, clock = 0, seasonClock = 0, flowerCycle = -1, flowerVisits = 0, nightSpawnDay = 0, day = 1, dna = 0, hp = 100, water = 65, stage = 0, player, plants = [], drops = [], critters = [], particles = [], keys = {}, tab = 'all';
+                const soilY = () => H * .67;
+                const genes = [{
+                    id: 'taproot',
+                    cat: 'roots',
+                    icon: '↘',
+                    name: 'Taproot',
+                    desc: 'Roots reach deeper soil. Water drains more slowly and drought hurts less.',
+                    cost: 3,
+                    max: 3
+                }, {
+                    id: 'fibrous',
+                    cat: 'roots',
+                    icon: '〰',
+                    name: 'Fibrous network',
+                    desc: 'Wider underground spread reveals and absorbs more water.',
+                    cost: 4,
+                    max: 3
+                }, {
+                    id: 'mycorrhiza',
+                    cat: 'roots',
+                    icon: '🍄',
+                    name: 'Fungal partner',
+                    desc: 'Symbiotic fungi share nutrients. Decomposers become allies.',
+                    cost: 6,
+                    max: 1
+                }, {
+                    id: 'broad',
+                    cat: 'leaves',
+                    icon: '🍃',
+                    name: 'Broad leaves',
+                    desc: 'More surface area captures sunlight and supports faster development.',
+                    cost: 3,
+                    max: 3
+                }, {
+                    id: 'waxy',
+                    cat: 'leaves',
+                    icon: '💧',
+                    name: 'Waxy cuticle',
+                    desc: 'Reduces water loss in hot weather.',
+                    cost: 4,
+                    max: 2
+                }, {
+                    id: 'phototropism',
+                    cat: 'leaves',
+                    icon: '☀️',
+                    name: 'Phototropism',
+                    desc: 'Lean and orient new shoots toward a chosen direction.',
+                    cost: 5,
+                    max: 2
+                }, {
+                    id: 'thorns',
+                    cat: 'defense',
+                    icon: '🌵',
+                    name: 'Thorns',
+                    desc: 'Herbivores take damage when they bite you.',
+                    cost: 4,
+                    max: 3
+                }, {
+                    id: 'toxin',
+                    cat: 'defense',
+                    icon: '☠️',
+                    name: 'Bitter chemistry',
+                    desc: 'Herbivores lose interest after tasting your leaves.',
+                    cost: 6,
+                    max: 1
+                }, {
+                    id: 'flower',
+                    cat: 'repro',
+                    icon: '🌼',
+                    name: 'Flowering',
+                    desc: 'Opens short seasonal bloom windows. Pollinators provide a few limited DNA bonuses, then flowers rest.',
+                    cost: 5,
+                    max: 1
+                }, {
+                    id: 'seeds',
+                    cat: 'repro',
+                    icon: '🌾',
+                    name: 'Seed dispersal',
+                    desc: 'Create offspring plants that compete for space and spread your lineage.',
+                    cost: 8,
+                    max: 1
+                }];
+                let levels = {}
+                  , waterPockets = []
+                  , canopies = []
+                  , rootBuild = 0
+                  , seedPhase = 'falling'
+                  , seedY = -24
+                  , seedAge = 0
+                  , weatherMode = 'clear'
+                  , weatherLeft = 0
+                  , weatherClock = 0
+                  , rainDrops = []
+                  , windStrength = 0
+                  , stormGust = 0
+                  , leafDamage = 0;
+                const rand = (a, b) => a + Math.random() * (b - a)
+                  , clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+                function resize() {
+                    D = Math.min(devicePixelRatio || 1, 2);
+                    W = innerWidth;
+                    H = innerHeight;
+                    c.width = W * D;
+                    c.height = H * D;
+                    x.setTransform(D, 0, 0, D, 0, 0);
+                    ground = soilY();
+                    if (player) {
+                        player.x = clamp(player.x, 30, W - 30);
+                        player.y = ground
+                    }
+                }
+                addEventListener('resize', resize);
+                resize();
+                function toast(t) {
+                    $('toast').textContent = t;
+                    $('toast').style.opacity = 1;
+                    clearTimeout(toast.timer);
+                    toast.timer = setTimeout( () => $('toast').style.opacity = 0, 1700)
+                }
+                function level(id) {
+                    return levels[id] || 0
+                }
+                function unlocked(id) {
+                    return level(id) > 0
+                }
+                function stageName() {
+                    return ['SEEDLING', 'JUVENILE', 'MATURE', 'SPECIALIST'][stage]
+                }
+                function daylightAt(t=clock) {
+                    return .55 + .45 * Math.sin((t / 48) * Math.PI * 2 - Math.PI / 2)
+                }
+                function canopyGeometry(cp) {
+                    let h = Math.min(34 + stage * 24 + level('broad') * 8 + player.grow * 1.5, 190)
+                      , lean = player.growthBias * .20
+                      , ax = player.x + lean * h * cp.anchor
+                      , ay = ground - h * cp.anchor
+                      , cx = ax + cp.side * cp.reach
+                      , cy = ay - cp.lift;
+                    return {
+                        ax,
+                        ay,
+                        cx,
+                        cy,
+                        r: cp.r
+                    }
+                }
+                function stats() {
+                    $('day').textContent = day;
+                    $('dna').textContent = dna;
+                    $('stage').textContent = stageName();
+                    $('hp').textContent = Math.ceil(hp);
+                    $('water').textContent = Math.ceil(water);
+                    $('hpbar').style.width = hp + '%';
+                    $('ecostats').textContent = critters.length + ' creatures · ' + plants.length + ' other plants';
+                    $('weather').textContent = (daylightAt() < .32 ? 'Night · nocturnal foragers' : 'Daylight · ' + (weatherMode === 'rain' ? 'rainfall' : weatherMode === 'dew' ? 'morning dew' : 'clear / mild'))
+                }
+                function reset() {
+                    clock = 0;
+                    seasonClock = 0;
+                    flowerCycle = -1;
+                    flowerVisits = 0;
+                    nightSpawnDay = 0;
+                    day = 1;
+                    dna = 0;
+                    hp = 100;
+                    water = 65;
+                    stage = 0;
+                    dead = false;
+                    pause = false;
+                    levels = {};
+                    player = {
+                        x: W * .5,
+                        y: soilY(),
+                        energy: 0,
+                        bite: 0,
+                        grow: 0,
+                        light: 0,
+                        rootCharge: 0,
+                        vx: 0,
+                        lean: 0,
+                        leanTarget: 0,
+                        growthBias: 0
+                    };
+                    weatherMode = 'clear';
+                    weatherLeft = 0;
+                    weatherClock = 0;
+                    rainDrops = [];
+                    windStrength = 0;
+                    stormGust = 0;
+                    leafDamage = 0;
+                    plants = [];
+                    drops = [];
+                    critters = [];
+                    particles = [];
+                    waterPockets = [];
+                    canopies = [];
+                    rootBuild = 0;
+                    for (let i = 0; i < 7; i++)
+                        waterPockets.push({
+                            x: W * (.10 + i * .13),
+                            y: soilY() + rand(48, Math.max(55, H - soilY() - 18)),
+                            r: rand(17, 27),
+                            amount: rand(.65, 1),
+                            discovered: false
+                        });
+                    seedPhase = 'falling';
+                    seedY = -24;
+                    seedAge = 0;
+                    for (let i = 0; i < 22; i++) {
+                        let r = Math.random()
+                          , kind = r < .34 ? 'grass' : r < .55 ? 'fern' : r < .73 ? 'wildflower' : r < .89 ? 'shrub' : 'sapling';
+                        plants.push({
+                            x: rand(18, W - 18),
+                            size: kind === 'sapling' ? rand(62, 105) : kind === 'shrub' ? rand(32, 55) : kind === 'fern' ? rand(24, 42) : rand(12, 30),
+                            kind,
+                            health: rand(72, 100),
+                            age: rand(0, 1),
+                            waterNeed: kind === 'sapling' ? .75 : kind === 'shrub' ? .58 : .35,
+                            shadeTolerance: kind === 'fern' ? .85 : kind === 'sapling' ? .25 : .5,
+                            phase: rand(0, 6),
+                            seedling: false
+                        })
+                    }
+                    plants.sort( (a, b) => a.size - b.size);
+                    for (let i = 0; i < 9; i++)
+                        spawnCritter(i % 3 === 0 ? 'pollinator' : i % 3 === 1 ? 'grazer' : 'decomposer');
+                    stats()
+                }
+                function spawnDrop() {/* resources are environmental, not floating pickups */
+                }
+                function spawnCritter(type) {
+                    critters.push({
+                        x: rand(20, W - 20),
+                        y: ground - rand(15, 65),
+                        type,
+                        vx: rand(-25, 25),
+                        vy: 0,
+                        think: rand(.5, 2),
+                        target: null,
+                        hunger: rand(30, 100),
+                        size: type === 'grazer' ? 9 : type === 'rabbit' ? 10 : type === 'mouse' ? 5 : 6,
+                        phase: rand(0, 6),
+                        life: 0,
+                        biteCooldown: rand(1, 4),
+                        homeX: 0
+                    });
+                    critters[critters.length - 1].homeX = critters[critters.length - 1].x
+                }
+                function move(dt) {
+                    let dir = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0);
+                    if (dir !== 0)
+                        player.leanTarget = dir;
+                    player.lean += (player.leanTarget - player.lean) * Math.min(1, dt * 2.4);
+                    player.growthBias += (player.lean - player.growthBias) * Math.min(1, dt * .55)
+                }
+                function update(dt) {
+                    clock += dt;
+                    seasonClock += dt;
+                    weatherClock += dt;
+                    if (seedPhase === 'falling') {
+                        seedAge += dt;
+                        seedY = Math.min(ground - 5, seedY + Math.min(230, seedAge * 260) * dt);
+                        if (seedY >= ground - 5) {
+                            seedPhase = 'germinating';
+                            seedAge = 0;
+                            toast('The seed has reached the soil');
+                        }
+                    } else if (seedPhase === 'germinating') {
+                        seedAge += dt;
+                        if (seedAge > 7) {
+                            seedPhase = 'growing';
+                            stage = 0;
+                            player.grow = Math.max(player.grow, 1);
+                            toast('Radicle down · first shoot emerging');
+                        }
+                    }
+                    if (clock > 48) {
+                        clock -= 48;
+                        day++;
+                        if (day % 2 === 0)
+                            spawnCritter('grazer');
+                        if (day % 3 === 0)
+                            spawnCritter('pollinator');
+                        weatherMode = day % 4 === 0 ? 'wind' : day % 4 === 1 ? 'dew' : day % 4 === 2 ? 'rain' : 'clear';
+                        weatherLeft = weatherMode === 'rain' ? 44 : weatherMode === 'wind' ? 34 : weatherMode === 'dew' ? 42 : 24;
+                        $('weather').textContent = weatherMode === 'rain' ? 'Rainfall · soil recharging' : weatherMode === 'wind' ? 'Strong winds · exposed leaves at risk' : weatherMode === 'dew' ? 'Morning dew · leaf moisture' : 'Clear / mild';
+                        toast(day + ' · ' + (weatherMode === 'rain' ? 'Rain settles over the meadow' : weatherMode === 'wind' ? 'A strong wind moves through the meadow' : weatherMode === 'dew' ? 'Dew gathers on the leaves' : 'The meadow dries in the sun'));
+                    }
+                    if (weatherLeft > 0) {
+                        weatherLeft = Math.max(0, weatherLeft - dt);
+                        if (weatherLeft === 0) {
+                            weatherMode = 'clear';
+                            $('weather').textContent = 'Clear / mild'
+                        }
+                    }
+                    windStrength = weatherMode === 'wind' ? .72 + .28 * Math.sin(clock * 2.7) : weatherMode === 'rain' ? .22 + .12 * Math.sin(clock * 2) : .055 + .035 * Math.sin(clock * .8);
+                    stormGust = weatherMode === 'wind' ? Math.max(0, Math.sin(clock * 3.1)) ** 5 : weatherMode === 'rain' ? .12 : 0;
+                    if (seedPhase === 'growing' && stormGust > .82 && Math.random() < dt * .24) {
+                        leafDamage = Math.min(7, leafDamage + 1);
+                        toast('A strong gust tears away a leaf');
+                    }
+                    leafDamage = Math.max(0, leafDamage - dt * (weatherMode === 'clear' ? .012 : .003));
+                    move(dt);
+                    let leaf = level('broad')
+                      , root = level('taproot')
+                      , fiber = level('fibrous')
+                      , wax = level('waxy');
+                    water = clamp(water - dt * (.34 / (1 + root * .55 + wax * .45)), 0, 100);
+                    hp -= dt * (water < 15 ? .9 : .18);
+                    if (water > 20 && Math.random() < dt * .4)
+                        hp = clamp(hp + .12, 0, 100);
+                    // Sunlight is accumulated from canopy exposure; no chasing floating orbs.
+                    let daylight = daylightAt();
+                    if (daylight < .22 && clock > 35 && nightSpawnDay !== day) {
+                        nightSpawnDay = day;
+                        spawnCritter('rabbit');
+                        if (Math.random() < .8)
+                            spawnCritter('mouse');
+                        toast('Nightfall · small mammals begin foraging')
+                    }
+                    let shade = 0;
+                    for (const cp of canopies) {
+                        if (cp.owner === 'player')
+                            continue;
+                        let g = canopyGeometry(cp)
+                          , d = Math.abs(g.cx - player.x);
+                        if (d < g.r)
+                            shade += .62 * (1 - d / g.r) * cp.level;
+                    }
+                    shade = clamp(shade, 0, .9);
+                    let canopy = 1 + leaf * .22;
+                    player.light += dt * (seedPhase === 'growing' ? 1 : 0) * Math.max(0, daylight) * canopy * (1 - shade) * (water > 8 ? 1 : .45);
+                    if (player.light >= 5) {
+                        player.light -= 5;
+                        hp = clamp(hp + 2 + leaf, 0, 100);
+                        dna += 1;
+                        player.grow += 1;
+                        toast('Photosynthesis · +1 DNA')
+                    }
+                    // Water is drawn from moist soil through the attached root system.
+                    let rootReach = 58 + root * 30 + fiber * 34 + Math.min(rootBuild, 5) * 10;
+                    let uptake = 0;
+                    for (const pocket of waterPockets) {
+                        let d = Math.hypot(pocket.x - player.x, pocket.y - ground);
+                        if (d < rootReach + pocket.r && pocket.amount > 0) {
+                            pocket.discovered = true;
+                            let strength = clamp(1 - d / (rootReach + pocket.r), .12, 1);
+                            uptake += strength * pocket.amount * (.10 + root * .05 + fiber * .07);
+                            pocket.amount = Math.max(0, pocket.amount - dt * .0025);
+                        }
+                    }
+                    let rain = weatherMode === 'rain' ? 1.35 : 0;
+                    let dew = weatherMode === 'dew' ? .42 : 0;
+                    water = clamp(water + uptake * dt * 2 + rain * dt + dew * dt - (dt * .22 / (1 + root * .45)), 0, 100);
+                    player.rootCharge += uptake * dt;
+                    if (player.rootCharge > 16) {
+                        player.rootCharge = 0;
+                        dna += 1;
+                        toast('Water pocket tapped · +1 DNA')
+                    }
+                    for (let b of critters) {
+                        b.life += dt;
+                        b.think -= dt;
+                        b.hunger -= dt * (['grazer', 'rabbit', 'mouse'].includes(b.type) ? .7 : .25);
+                        b.biteCooldown = Math.max(0, (b.biteCooldown || 0) - dt);
+                        let isNight = daylight < .32;
+                        if (b.type === 'rabbit' || b.type === 'mouse') {
+                            if (isNight) {
+                                let dx = player.x - b.x;
+                                b.vx += clamp(dx, -130, 130) * dt * (b.type === 'rabbit' ? .42 : .28);
+                                if (Math.abs(dx) < (b.type === 'rabbit' ? 25 : 19) && b.biteCooldown <= 0) {
+                                    if (unlocked('thorns')) {
+                                        b.vx += (b.x - player.x) * 1.8;
+                                        toast(b.type === 'rabbit' ? 'Thorns drive off a rabbit' : 'Thorns deter a mouse')
+                                    } else {
+                                        hp -= b.type === 'rabbit' ? 2.8 : 1.35;
+                                        toast(b.type === 'rabbit' ? 'Rabbit nibbled your shoot' : 'Mouse gnawed at the stem')
+                                    }
+                                    b.biteCooldown = b.type === 'rabbit' ? 7 : 9;
+                                }
+                                if (b.think < 0) {
+                                    b.vx += rand(-18, 18);
+                                    b.think = rand(1, 2.2)
+                                }
+                            } else {
+                                b.vx += (b.homeX - b.x) * dt * .16;
+                                b.vx *= Math.max(0, 1 - dt * .7)
+                            }
+                        } else if (b.type === 'grazer') {
+                            let d = Math.hypot(player.x - b.x, player.y - b.y);
+                            if (d < 130) {
+                                b.vx += (b.x - player.x) / (d || 1) * 70 * dt
+                            } else if (b.think < 0) {
+                                let p = plants.reduce( (a, v) => Math.abs(v.x - b.x) < Math.abs(a.x - b.x) ? v : a, plants[0]);
+                                if (p)
+                                    b.vx += (p.x - b.x) * .04;
+                                b.think = rand(1, 2.5)
+                            }
+                            if (d < 22) {
+                                hp -= dt * (unlocked('toxin') ? 0.12 : .75);
+                                b.hunger = 100;
+                                if (unlocked('thorns')) {
+                                    b.vx += (b.x - player.x) * .6;
+                                    b.hunger -= 25;
+                                }
+                            }
+                        } else if (b.type === 'pollinator') {
+                            if (unlocked('flower')) {
+                                let target = player.x + Math.sin(clock + b.phase) * 35;
+                                b.vx += (target - b.x) * dt * 1.8;
+                                let cycle = Math.floor(seasonClock / 90)
+                                  , bloomOpen = (seasonClock % 90) < 24;
+                                if (cycle !== flowerCycle) {
+                                    flowerCycle = cycle;
+                                    flowerVisits = 0;
+                                }
+                                b.flowerCooldown = Math.max(0, (b.flowerCooldown || 0) - dt);
+                                if (bloomOpen && flowerVisits < 3 && b.flowerCooldown <= 0 && Math.abs(b.x - player.x) < 25 && Math.random() < dt * .8) {
+                                    dna += 1;
+                                    flowerVisits++;
+                                    b.flowerCooldown = 10;
+                                    toast('Pollinated bloom · +1 DNA (' + flowerVisits + '/3)')
+                                }
+                            } else {
+                                b.vx += Math.sin(clock + b.phase) * dt * 18
+                            }
+                        } else {
+                            b.vx += Math.sin(clock * .6 + b.phase) * dt * 9;
+                            if (unlocked('mycorrhiza') && Math.random() < dt * .008)
+                                dna += 1
+                        }
+                        b.vx = clamp(b.vx, -65, 65);
+                        b.x += b.vx * dt;
+                        if (b.x < 5 || b.x > W - 5)
+                            b.vx *= -1;
+                        b.y = ground - (b.type === 'pollinator' ? 45 + Math.sin(clock * 3 + b.phase) * 14 : (b.type === 'rabbit' ? 7 : b.type === 'mouse' ? 4 : 12));
+                        if (b.hunger < 0 && ['grazer', 'rabbit', 'mouse'].includes(b.type)) {
+                            b.hunger = 100;
+                            if (seedPhase === 'growing') {
+                                if (b.type === 'grazer') {
+                                    let p = plants[Math.floor(Math.random() * plants.length)];
+                                    if (p)
+                                        p.health = Math.max(12, p.health - 9)
+                                } else if (isNight && Math.abs(b.x - player.x) < 60 && !unlocked('thorns'))
+                                    hp -= b.type === 'rabbit' ? .8 : .35;
+                            }
+                        }
+                    }
+                    for (let p of plants) {
+                        let localShade = canopies.reduce( (v, cp) => {
+                            let g = canopyGeometry(cp)
+                              , d = Math.abs(g.cx - p.x);
+                            return v + (d < g.r ? .62 * (1 - d / g.r) * cp.level : 0)
+                        }
+                        , 0);
+                        let localCrowd = plants.reduce( (v, o) => v + (o !== p && Math.abs(o.x - p.x) < 48 ? 1 : 0), 0);
+                        let vigor = (weatherMode === 'rain' ? .35 : 0) + (weatherMode === 'dew' ? .18 : 0) - p.waterNeed * .12 - localShade * (1 - p.shadeTolerance) - localCrowd * .012;
+                        p.health = clamp(p.health + dt * vigor, 0, 100);
+                        p.age += dt * .002;
+                        if (p.health < 8)
+                            p.health = 8;
+                    }
+                    if (player.grow >= (4 + stage * 3)) {
+                        player.grow = 0;
+                        stage = Math.min(3, stage + 1);
+                        toast('Evolutionary stage: ' + stageName());
+                        if (stage === 1)
+                            hp = clamp(hp + 15, 0, 100);
+                        if (stage === 2)
+                            spawnCritter('pollinator')
+                    }
+                    for (let i = particles.length - 1; i >= 0; i--) {
+                        let p = particles[i];
+                        p.x += p.vx * dt;
+                        p.y += p.vy * dt;
+                        p.life -= dt;
+                        if (p.life <= 0)
+                            particles.splice(i, 1)
+                    }
+                    hp = clamp(hp, 0, 100);
+                    stats();
+                    if (hp <= 0)
+                        finish()
+                }
+                function drawPermanentMeadow() {
+                    // This is a visual set, separate from the simulated population arrays. It cannot
+                    // be cleared by germination, grazing, or population updates.
+                    const flora = [[.035, 'grass', 22], [.075, 'fern', 38], [.125, 'wildflower', 25], [.175, 'shrub', 52], [.225, 'grass', 27], [.275, 'wildflower', 30], [.325, 'sapling', 104], [.375, 'fern', 36], [.425, 'grass', 22], [.475, 'shrub', 48], [.525, 'wildflower', 26], [.575, 'grass', 25], [.625, 'fern', 39], [.675, 'sapling', 92], [.725, 'grass', 24], [.775, 'shrub', 50], [.825, 'wildflower', 27], [.875, 'fern', 35], [.925, 'grass', 23], [.97, 'wildflower', 25]];
+                    for (let i = 0; i < flora.length; i++) {
+                        const [f,kind,size] = flora[i]
+                          , px = clamp(W * f, 10, W - 10)
+                          , s = size * (W < 520 ? .72 : 1)
+                          , base = ground;
+                        x.save();
+                        x.translate(px, base);
+                        if (kind === 'sapling') {
+                            x.strokeStyle = '#72513a';
+                            x.lineWidth = Math.max(3, s * .1);
+                            x.beginPath();
+                            x.moveTo(0, 0);
+                            x.quadraticCurveTo(-s * .04, -s * .5, 0, -s);
+                            x.stroke();
+                            for (let j = 0; j < 4; j++) {
+                                let side = j % 2 ? 1 : -1
+                                  , yy = -s * (.42 + j * .12);
+                                x.strokeStyle = '#72513a';
+                                x.lineWidth = 2;
+                                x.beginPath();
+                                x.moveTo(0, yy);
+                                x.lineTo(side * s * .3, yy - s * .2);
+                                x.stroke();
+                                for (let k = 0; k < 4; k++) {
+                                    x.fillStyle = ['#477b4d', '#5e9257', '#789f61'][k % 3];
+                                    x.beginPath();
+                                    x.ellipse(side * s * .3 + (k - 1.5) * s * .045, yy - s * .2 + (k % 2) * -4, s * .14, s * .085, k * .2, 0, Math.PI * 2);
+                                    x.fill()
+                                }
+                            }
+                        } else if (kind === 'shrub') {
+                            for (let j = 0; j < 8; j++) {
+                                let a = j * Math.PI / 4;
+                                x.fillStyle = ['#527f4c', '#638e53', '#789e60'][j % 3];
+                                x.beginPath();
+                                x.ellipse(Math.cos(a) * s * .2, -s * .4 + Math.sin(a) * s * .12, s * .27, s * .21, a * .2, 0, Math.PI * 2);
+                                x.fill()
+                            }
+                        } else if (kind === 'fern') {
+                            x.strokeStyle = '#527c48';
+                            x.lineWidth = 2;
+                            for (let j = 0; j < 5; j++) {
+                                let a = (j - 2) * .34
+                                  , tx = Math.sin(a) * s * .42
+                                  , ty = -s * (.66 - Math.abs(j - 2) * .025);
+                                x.beginPath();
+                                x.moveTo(0, 0);
+                                x.quadraticCurveTo(tx * .4, -s * .3, tx, ty);
+                                x.stroke();
+                                for (let k = 1; k < 6; k++) {
+                                    let yy = -s * k * .105
+                                      , xx = Math.sin(a) * s * (k / 6) * .42;
+                                    x.fillStyle = k % 2 ? '#6c9c58' : '#82aa65';
+                                    x.beginPath();
+                                    x.ellipse(xx - s * .08, yy, s * .12, s * .04, -.4, 0, Math.PI * 2);
+                                    x.ellipse(xx + s * .08, yy, s * .12, s * .04, .4, 0, Math.PI * 2);
+                                    x.fill()
+                                }
+                            }
+                        } else {
+                            let tall = s * (kind === 'grass' ? .95 : .72);
+                            x.strokeStyle = kind === 'grass' ? '#64884b' : '#56844d';
+                            x.lineWidth = kind === 'grass' ? 2 : 2.5;
+                            for (let j = 0; j < (kind === 'grass' ? 6 : 3); j++) {
+                                let side = (j - 1) / 2
+                                  , top = -tall * (.7 + Math.sin(j * 2) * .2);
+                                x.beginPath();
+                                x.moveTo(0, 0);
+                                x.quadraticCurveTo(side * s * .15, top * .55, side * s * .3, top);
+                                x.stroke();
+                                if (kind !== 'grass') {
+                                    x.fillStyle = '#719d5c';
+                                    x.beginPath();
+                                    x.ellipse(side * s * .2, top * .55, s * .19, s * .07, side * .5, 0, Math.PI * 2);
+                                    x.fill()
+                                }
+                            }
+                            if (kind === 'wildflower') {
+                                let fy = -tall
+                                  , palettes = [['#d98caf', '#f3c4d3', '#e9c96e'], ['#e8d36d', '#f6e8a1', '#8f7040'], ['#8da9d6', '#c5d5ee', '#e9d9a0'], ['#df9866', '#f1c08e', '#744f38'], ['#a98bc8', '#d8c6e8', '#e8d27b'], ['#e7e1d0', '#fff8e8', '#e4bd65']]
+                                  , pal = palettes[i % palettes.length]
+                                  , petals = i % 3 === 1 ? 8 : i % 3 === 2 ? 6 : 5;
+                                for (let j = 0; j < petals; j++) {
+                                    let a = j * Math.PI * 2 / petals;
+                                    x.fillStyle = pal[0];
+                                    x.beginPath();
+                                    x.ellipse(Math.cos(a) * 5, fy + Math.sin(a) * 5, 3.7, 5.8, a, 0, Math.PI * 2);
+                                    x.fill()
+                                }
+                                x.fillStyle = pal[2];
+                                x.beginPath();
+                                x.arc(0, fy, 2.8, 0, Math.PI * 2);
+                                x.fill();
+                                x.strokeStyle = pal[1];
+                                x.lineWidth = .8;
+                                x.beginPath();
+                                x.arc(0, fy, 1.5, 0, Math.PI * 2);
+                                x.stroke()
+                            }
+                        }
+                        x.restore();
+                    }
+                    // A few pollinators remain visible independently of the simulation population.
+                    for (let i = 0; i < 4; i++) {
+                        const bx = (W * (.16 + i * .22) + Math.sin(clock * .8 + i * 2.1) * 24 + W) % W;
+                        const by = ground - 75 - ((i * 23 + Math.sin(clock * 1.7 + i) * 12) % 54);
+                        x.save();
+                        x.translate(bx, by);
+                        x.fillStyle = '#e8c75e';
+                        x.beginPath();
+                        x.ellipse(0, 0, 5.5, 3.5, 0, 0, Math.PI * 2);
+                        x.fill();
+                        x.fillStyle = '#f2f4e8aa';
+                        x.beginPath();
+                        x.ellipse(-3, -4, 3.3, 5, -.45 + Math.sin(clock * 9 + i) * .12, 0, Math.PI * 2);
+                        x.ellipse(3, -4, 3.3, 5, .45 - Math.sin(clock * 9 + i) * .12, 0, Math.PI * 2);
+                        x.fill();
+                        x.strokeStyle = '#55452b';
+                        x.lineWidth = 1;
+                        x.beginPath();
+                        x.moveTo(-1, -2);
+                        x.lineTo(-1, 2);
+                        x.moveTo(2, -2);
+                        x.lineTo(2, 2);
+                        x.stroke();
+                        x.restore();
+                    }
+                }
+                function draw() {
+                    x.clearRect(0, 0, W, H);
+                    let daylight = daylightAt()
+                      , nightAlpha = clamp((.55 - daylight) * 1.7, 0, .82);
+                    let sky = x.createLinearGradient(0, 0, 0, ground);
+                    sky.addColorStop(0, '#91b8a0');
+                    sky.addColorStop(.65, '#c5d2a2');
+                    sky.addColorStop(1, '#e2d8ad');
+                    x.fillStyle = sky;
+                    x.fillRect(0, 0, W, ground);
+                    if (nightAlpha > 0) {
+                        x.save();
+                        x.fillStyle = 'rgba(13,25,45,' + nightAlpha + ')';
+                        x.fillRect(0, 0, W, ground);
+                        x.globalAlpha = nightAlpha;
+                        for (let i = 0; i < 42; i++) {
+                            let sx = (i * 137) % W
+                              , sy = 14 + (i * 47) % (Math.max(20, ground * .58));
+                            x.fillStyle = '#f4edcf';
+                            x.beginPath();
+                            x.arc(sx, sy, .55 + (i % 3) * .38, 0, Math.PI * 2);
+                            x.fill()
+                        }
+                        x.fillStyle = '#e9e7d2';
+                        x.beginPath();
+                        x.arc(W * .77, H * .17, 17, 0, Math.PI * 2);
+                        x.fill();
+                        x.fillStyle = 'rgba(13,25,45,' + Math.min(.9, nightAlpha + .12) + ')';
+                        x.beginPath();
+                        x.arc(W * .77 + 7, H * .17 - 5, 16, 0, Math.PI * 2);
+                        x.fill();
+                        x.restore()
+                    }
+                    let sunx = W * (.12 + .76 * (clock / 48))
+                      , suny = H * (.18 + .08 * Math.abs(clock / 24 - 1));
+                    x.save();
+                    x.globalAlpha = clamp(daylight * 1.4, 0, 1);
+                    x.fillStyle = '#f3df9e';
+                    x.shadowBlur = 35;
+                    x.shadowColor = '#f3df9e';
+                    x.beginPath();
+                    x.arc(sunx, suny, 25, 0, Math.PI * 2);
+                    x.fill();
+                    x.restore();
+                    x.shadowBlur = 0;
+                    // Layered mountain ranges with atmospheric perspective and drifting cloud wisps.
+                    let mountainDrift = (clock * 1.15) % (W + 260);
+                    function ridge(points, color) {
+                        x.fillStyle = color;
+                        x.beginPath();
+                        x.moveTo(0, ground);
+                        for (const pt of points)
+                            x.lineTo(pt[0] * W, ground - pt[1] * H);
+                        x.lineTo(W, ground);
+                        x.closePath();
+                        x.fill()
+                    }
+                    ridge([[0, .22], [.08, .38], [.17, .25], [.27, .43], [.39, .21], [.51, .39], [.63, .24], [.75, .42], [.88, .25], [1, .36]], '#a8b9a0');
+                    ridge([[0, .18], [.12, .31], [.23, .22], [.36, .39], [.49, .21], [.63, .35], [.78, .2], [.91, .33], [1, .23]], '#829b83');
+                    ridge([[0, .13], [.1, .26], [.21, .16], [.33, .29], [.45, .17], [.57, .3], [.71, .15], [.84, .27], [.95, .16], [1, .24]], '#617f6c');
+                    for (let i = 0; i < 5; i++) {
+                        let cx = ((i * .28 * W - mountainDrift * .19) % (W + 180) + W + 180) % (W + 180) - 90
+                          , cy = H * (.11 + (i % 3) * .065);
+                        x.save();
+                        x.globalAlpha = .13;
+                        x.fillStyle = '#fff7e8';
+                        x.beginPath();
+                        x.ellipse(cx, cy, 58 + i * 10, 10 + i * 2, 0, 0, Math.PI * 2);
+                        x.ellipse(cx + 32, cy - 5, 35 + i * 4, 13 + i, 0, 0, Math.PI * 2);
+                        x.ellipse(cx - 30, cy - 3, 30 + i * 3, 10 + i, 0, 0, Math.PI * 2);
+                        x.fill();
+                        x.restore()
+                    }
+                    // distant meadow silhouettes
+                    for (let i = 0; i < 16; i++) {
+                        let xx = i * W / 15;
+                        x.fillStyle = i % 2 ? '#789a75' : '#88a77a';
+                        x.beginPath();
+                        x.ellipse(xx, ground - 12, 30 + ((i * 17) % 13), 38 + ((i * 23) % 28), 0, Math.PI, 0);
+                        x.fill()
+                    }
+                    x.fillStyle = '#92ad70';
+                    x.fillRect(0, ground - 5, W, 12);
+                    for (let i = 0; i < W / 22; i++) {
+                        let xx = i * 22;
+                        x.strokeStyle = '#476f43';
+                        x.lineWidth = 2;
+                        x.beginPath();
+                        x.moveTo(xx, ground);
+                        x.lineTo(xx + Math.sin(clock * .55 + i * 1.7) * (.8 + windStrength * 5) + ((i * 7) % 5 - 2), ground - (7 + (i * 11) % 10));
+                        x.stroke()
+                    }
+                    // soil strata
+                    let sg = x.createLinearGradient(0, ground, 0, H);
+                    sg.addColorStop(0, '#987254');
+                    sg.addColorStop(.35, '#765640');
+                    sg.addColorStop(1, '#493b32');
+                    x.fillStyle = sg;
+                    x.fillRect(0, ground, W, H - ground);
+                    for (let layer = 1; layer < 4; layer++) {
+                        x.strokeStyle = '#d6a56a20';
+                        x.lineWidth = 1;
+                        x.beginPath();
+                        x.moveTo(0, ground + layer * (H - ground) / 4);
+                        x.lineTo(W, ground + layer * (H - ground) / 4);
+                        x.stroke()
+                    }
+                    for (let i = 0; i < 180; i++) {
+                        let xx = (i * 83) % W
+                          , yy = ground + ((i * 47) % (Math.max(1, H - ground)));
+                        x.fillStyle = i % 3 ? '#d6b27b22' : '#201b1730';
+                        x.beginPath();
+                        x.arc(xx, yy, i % 4 + 1, 0, Math.PI * 2);
+                        x.fill()
+                    }
+                    // The opening life cycle: a seed falls into an already-living meadow, settles, then germinates.
+                    if (seedPhase === 'falling') {
+                        x.save();
+                        x.globalAlpha = 1;
+                        x.translate(player.x, seedY);
+                        x.rotate(Math.sin(seedAge * 5) * .22);
+                        x.fillStyle = '#795438';
+                        x.beginPath();
+                        x.ellipse(0, 0, 5, 8, -.35, 0, Math.PI * 2);
+                        x.fill();
+                        x.strokeStyle = '#c9a16b';
+                        x.lineWidth = 1;
+                        x.stroke();
+                        x.restore();
+                    } else if (seedPhase === 'germinating') {
+                        let t = clamp(seedAge / 7, 0, 1);
+                        x.strokeStyle = '#e9d7a6';
+                        x.lineWidth = 2.5;
+                        x.beginPath();
+                        x.moveTo(player.x, ground);
+                        x.quadraticCurveTo(player.x - 5, ground + 12 * t, player.x - 9, ground + 22 * t);
+                        x.stroke();
+                        x.strokeStyle = '#78a95d';
+                        x.beginPath();
+                        x.moveTo(player.x, ground);
+                        x.quadraticCurveTo(player.x + 3, ground - 8 * t, player.x + 2, ground - 18 * t);
+                        x.stroke();
+                    }
+                    if (seedPhase !== 'falling') {
+                        // Roots grow downward first, then branch gradually toward favorable moisture.
+                        // Root geometry is independent of shoot lean; only moisture and soil resistance guide it.
+                        const depth = 54 + level('taproot') * 27 + Math.min(rootBuild, 5) * 10;
+                        const spread = 24 + level('fibrous') * 30 + Math.min(rootBuild, 5) * 8;
+                        const rootReach = 58 + level('taproot') * 30 + level('fibrous') * 34 + Math.min(rootBuild, 5) * 10;
+                        const pockets = waterPockets.filter(q => q.amount > .03).map(q => ({
+                            q,
+                            dx: q.x - player.x,
+                            dy: q.y - ground,
+                            d: Math.hypot(q.x - player.x, q.y - ground),
+                            score: (q.amount + .15) / (1 + Math.hypot(q.x - player.x, q.y - ground) / 150)
+                        })).sort( (a, b) => b.score - a.score);
+                        const target = pockets.length ? pockets[0] : null;
+                        const soilResistance = (y) => y < ground + (H - ground) * .25 ? .82 : y < ground + (H - ground) * .55 ? 1.12 : .9;
+                        const attract = target ? clamp((target.dx / (target.d || 1)) * .22, -.22, .22) : 0;
+
+                        x.lineCap = 'round';
+                        // Main roots: tapered, irregular curves with a mostly vertical initial descent.
+                        for (let k = 0; k < 7 + Math.min(rootBuild, 5); k++) {
+                            const a = (k / (7 + Math.min(rootBuild, 5))) * Math.PI * 2;
+                            const side = Math.cos(a)
+                              , front = Math.sin(a);
+                            const drift = side * spread * .72 + attract * spread * (.35 + (k % 3) * .12);
+                            const endY = ground + depth * (.72 + (k % 3) * .075) * soilResistance(ground + depth * .5);
+                            const endX = player.x + drift;
+                            x.strokeStyle = k % 2 ? '#c9a77b' : '#dfc49a';
+                            x.lineWidth = Math.max(1.05, 2.5 - k * .13);
+                            x.beginPath();
+                            x.moveTo(player.x + front * 2, ground + 3);
+                            x.bezierCurveTo(player.x + side * spread * .08, ground + depth * .22, player.x + side * spread * .28 + drift * .18, ground + depth * .48, endX, endY);
+                            x.stroke();
+                            // Fine side rootlets branch from the main root instead of forming rigid spokes.
+                            for (let b = 0; b < 2; b++) {
+                                const t = .42 + b * .2
+                                  , bx = player.x + drift * t * .72
+                                  , by = ground + depth * t * .9
+                                  , dir = (b === 0 ? -1 : 1) * ((k % 2) ? 1 : -1);
+                                x.lineWidth = 1.05;
+                                x.strokeStyle = '#b99a72';
+                                x.beginPath();
+                                x.moveTo(bx, by);
+                                x.quadraticCurveTo(bx + dir * (5 + k % 3), by + 7, bx + dir * (10 + k % 4 * 2), by + 15);
+                                x.stroke();
+                            }
+                        }
+                        // A stronger exploratory root slowly arcs toward the best nearby water pocket.
+                        if (target && (rootBuild > 0 || level('taproot') || level('fibrous'))) {
+                            const q = target.q
+                              , reach = clamp(rootReach, 45, 145)
+                              , dx = q.x - player.x
+                              , dy = q.y - ground;
+                            const distance = Math.hypot(dx, dy) || 1
+                              , amount = Math.min(.92, reach / distance);
+                            const ex = player.x + dx * amount
+                              , ey = ground + dy * amount;
+                            const midX = player.x + dx * .30;
+                            const midY = ground + Math.min(depth * .72, dy * .38);
+                            x.strokeStyle = '#e5c99c';
+                            x.lineWidth = 2.7;
+                            x.beginPath();
+                            x.moveTo(player.x, ground + 4);
+                            x.bezierCurveTo(player.x + dx * .035, ground + depth * .28, midX, midY, ex, ey);
+                            x.stroke();
+                            x.fillStyle = '#d5c19a';
+                            x.beginPath();
+                            x.arc(ex, ey, 2.5, 0, Math.PI * 2);
+                            x.fill();
+                        }
+                        if (unlocked('mycorrhiza')) {
+                            x.strokeStyle = '#e5d6a0';
+                            x.lineWidth = 1;
+                            for (let k = 0; k < 18; k++) {
+                                let xx = player.x + Math.sin(k * 4) * spread
+                                  , yy = ground + 10 + ((k * 37) % Math.max(12, depth - 10));
+                                x.beginPath();
+                                x.moveTo(player.x, ground + 10);
+                                x.quadraticCurveTo((player.x + xx) / 2, yy - 5, xx, yy);
+                                x.stroke()
+                            }
+                        }
+                    }
+                    // Canopy clusters create real shade over the meadow.
+                    for (const cp of canopies) {
+                        let g = canopyGeometry(cp);
+                        x.save();
+                        x.lineCap = 'round';
+                        x.strokeStyle = '#477b45';
+                        x.lineWidth = 4 + cp.level;
+                        x.beginPath();
+                        x.moveTo(g.ax, g.ay);
+                        x.quadraticCurveTo(g.ax + cp.side * cp.reach * .48, g.ay - cp.lift * .45, g.cx, g.cy);
+                        x.stroke();
+                        x.strokeStyle = '#85a967';
+                        x.lineWidth = 1.5;
+                        x.beginPath();
+                        x.moveTo(g.ax, g.ay);
+                        x.quadraticCurveTo(g.ax + cp.side * cp.reach * .48, g.ay - cp.lift * .45, g.cx, g.cy);
+                        x.stroke();
+                        x.globalAlpha = .96;
+                        for (let j = 0; j < 9; j++) {
+                            let a = j * Math.PI * 2 / 9
+                              , rr = cp.r * (.30 + (j % 3) * .08);
+                            x.fillStyle = ['#47794b', '#5b8b52', '#709d5f', '#83a96c'][j % 4];
+                            x.beginPath();
+                            x.ellipse(g.cx + Math.cos(a) * rr, g.cy + Math.sin(a) * rr * .58, cp.r * .32, cp.r * .22, a * .3, 0, Math.PI * 2);
+                            x.fill()
+                        }
+                        x.fillStyle = '#547f51';
+                        x.beginPath();
+                        x.ellipse(g.cx, g.cy, cp.r * .38, cp.r * .27, 0, 0, Math.PI * 2);
+                        x.fill();
+                        x.restore()
+                    }
+                    // Water pockets glow softly; discovery reveals their full color.
+                    for (const q of waterPockets) {
+                        x.save();
+                        x.globalAlpha = q.discovered ? .95 : .28;
+                        x.fillStyle = '#77c7c7';
+                        x.shadowColor = '#83d5d1';
+                        x.shadowBlur = q.discovered ? 12 : 3;
+                        x.beginPath();
+                        x.ellipse(q.x, q.y, q.r * (.7 + q.amount * .3), q.r * .48, 0, 0, Math.PI * 2);
+                        x.fill();
+                        x.shadowBlur = 0;
+                        x.strokeStyle = '#c4e3d2';
+                        x.lineWidth = 1;
+                        x.stroke();
+                        x.restore()
+                    }
+                    // Soft wind ribbons and drifting pollen make gusts visible without harsh speed lines.
+                    if (windStrength > .14) {
+                        x.save();
+                        x.globalAlpha = .1 + stormGust * .13;
+                        for (let i = 0; i < 8; i++) {
+                            let yy = ground - 28 - i * 19
+                              , xx = (i * 137 + clock * (70 + stormGust * 170)) % (W + 120) - 60;
+                            x.fillStyle = '#e8ead0';
+                            x.beginPath();
+                            x.ellipse(xx, yy, 48 + stormGust * 35, 2.5 + stormGust * 2, -.035, 0, Math.PI * 2);
+                            x.fill()
+                        }
+                        for (let i = 0; i < 16; i++) {
+                            let xx = (i * 97 + clock * (25 + windStrength * 90)) % W
+                              , yy = ground - 20 - (i * 31 % 100);
+                            x.fillStyle = i % 2 ? '#d7c98b' : '#d7e0b0';
+                            x.beginPath();
+                            x.arc(xx, yy, 1.2 + (i % 3) * .45, 0, Math.PI * 2);
+                            x.fill()
+                        }
+                        x.restore()
+                    }
+                    // Weather visibly changes the whole clearing: rain streaks, splashes, and dew beads.
+                    if (weatherMode === 'rain') {
+                        x.save();
+                        let haze = x.createLinearGradient(0, 0, 0, ground);
+                        haze.addColorStop(0, 'rgba(181,208,207,.04)');
+                        haze.addColorStop(.72, 'rgba(177,204,205,.14)');
+                        haze.addColorStop(1, 'rgba(190,218,208,.22)');
+                        x.fillStyle = haze;
+                        x.fillRect(0, 0, W, ground);
+                        for (let layer = 0; layer < 3; layer++) {
+                            x.globalAlpha = .25 - layer * .055;
+                            for (let i = 0; i < 52; i++) {
+                                let rx = (i * 83 + clock * (88 + layer * 37) + layer * 71) % W
+                                  , ry = (i * 59 + clock * (150 + layer * 29)) % (ground + 18)
+                                  , r = layer === 0 ? 1.8 : layer === 1 ? 1.25 : .85;
+                                x.fillStyle = layer === 0 ? '#e0f2ed' : '#c5e3e2';
+                                x.beginPath();
+                                x.ellipse(rx, ry, r, r * (2.1 + layer * .25), -.18, 0, Math.PI * 2);
+                                x.fill()
+                            }
+                        }
+                        x.globalAlpha = .34;
+                        x.fillStyle = '#b4d6d044';
+                        x.fillRect(0, ground - 3, W, 8);
+                        for (let i = 0; i < 22; i++) {
+                            let rx = (i * 113 + clock * 36) % W
+                              , phase = (clock * 2.8 + i * 1.7) % 6
+                              , rr = 2 + phase * 2.2;
+                            x.globalAlpha = .36 * (1 - phase / 6);
+                            x.strokeStyle = '#d8eee3';
+                            x.lineWidth = 1.2;
+                            x.beginPath();
+                            x.ellipse(rx, ground + 2, rr, rr * .22, 0, 0, Math.PI * 2);
+                            x.stroke()
+                        }
+                        x.restore()
+                    } else if (weatherMode === 'dew') {
+                        x.save();
+                        for (let i = 0; i < 38; i++) {
+                            let dx = (i * 79 + Math.sin(clock * 1.4 + i) * 15) % W
+                              , dy = ground - 10 - (i * 19 % 82);
+                            x.fillStyle = '#e2fff0cc';
+                            x.shadowColor = '#c3f6e8';
+                            x.shadowBlur = 10;
+                            x.beginPath();
+                            x.arc(dx, dy, 2 + (i % 3) * .6, 0, Math.PI * 2);
+                            x.fill()
+                        }
+                        x.shadowBlur = 0;
+                        x.fillStyle = '#d8efdc30';
+                        x.fillRect(0, ground - 20, W, 20);
+                        x.restore()
+                    }
+                    drawPermanentMeadow();
+                    // Small mammals forage at night; other ecosystem animals remain visible by day.
+                    for (const b of critters) {
+                        if (b.type === 'decomposer')
+                            continue;
+                        if ((b.type === 'rabbit' || b.type === 'mouse') && daylightAt() > .42)
+                            continue;
+                        x.save();
+                        x.translate(b.x, b.y);
+                        if (b.type === 'rabbit' || b.type === 'mouse') {
+                            x.fillStyle = b.type === 'rabbit' ? '#92775d' : '#65584a';
+                            x.beginPath();
+                            x.ellipse(0, 0, b.type === 'rabbit' ? 10 : 5.8, b.type === 'rabbit' ? 5.8 : 3.4, 0, 0, Math.PI * 2);
+                            x.fill();
+                            if (b.type === 'rabbit') {
+                                x.beginPath();
+                                x.ellipse(-4, -8, 2.5, 7, -.2, 0, Math.PI * 2);
+                                x.ellipse(2, -8, 2.5, 7, .2, 0, Math.PI * 2);
+                                x.fill()
+                            }
+                            x.fillStyle = '#ead8b9';
+                            x.beginPath();
+                            x.arc(5, -2, 1.15, 0, Math.PI * 2);
+                            x.fill()
+                        } else if (b.type === 'grazer') {
+                            x.fillStyle = '#88785a';
+                            x.beginPath();
+                            x.ellipse(0, 0, 9, 5, 0, 0, Math.PI * 2);
+                            x.fill();
+                            x.beginPath();
+                            x.arc(7, -4, 3.5, 0, Math.PI * 2);
+                            x.fill()
+                        } else if (b.type === 'pollinator') {
+                            x.fillStyle = '#e8c75e';
+                            x.beginPath();
+                            x.ellipse(0, 0, 4, 2.5, 0, 0, Math.PI * 2);
+                            x.fill();
+                            x.fillStyle = '#ffffffaa';
+                            x.beginPath();
+                            x.ellipse(-2, -3, 2.3, 3, 0, 0, Math.PI * 2);
+                            x.ellipse(2, -3, 2.3, 3, 0, 0, Math.PI * 2);
+                            x.fill()
+                        }
+                        x.restore()
+                    }
+                    // Player lineage: a growing, branching plant with a visible stem, alternating leaves and terminal bud.
+                    if (seedPhase === 'growing') {
+                        x.save();
+                        x.translate(player.x, player.y);
+                        let h = 34 + stage * 24 + level('broad') * 8 + player.grow * 1.5;
+                        h = Math.min(h, 190);
+                        let lean = player.growthBias * .20 + Math.sin(clock * 1.7) * windStrength * .045 + stormGust * .065
+                          , topX = lean * h;
+                        x.strokeStyle = '#477b45';
+                        x.lineWidth = Math.max(3, 6 - stage * .7);
+                        x.lineCap = 'round';
+                        x.beginPath();
+                        x.moveTo(0, 2);
+                        x.bezierCurveTo(lean * h * .08, -h * .28, lean * h * .72, -h * .62, topX, -h);
+                        x.stroke();
+                        for (let q = 0; q < Math.max(1, Math.min(10, 2 + stage * 2 + level('broad') * 2 + Math.floor(player.grow / 2)) - Math.floor(leafDamage)); q++) {
+                            let t = .25 + q * .065
+                              , yy = -h * t
+                              , cx = topX * t
+                              , side = q % 2 ? 1 : -1
+                              , len = 13 + level('broad') * 3 + stage * 2;
+                            x.strokeStyle = '#56884c';
+                            x.lineWidth = 2;
+                            x.beginPath();
+                            x.moveTo(cx, yy);
+                            x.quadraticCurveTo(cx + side * len * .45, yy - 5, cx + side * len, yy - 9);
+                            x.stroke();
+                            x.fillStyle = q % 3 === 0 ? '#8fb96c' : '#6fa45b';
+                            x.beginPath();
+                            x.ellipse(cx + side * len * .65 + Math.sin(clock * 2 + q) * windStrength * 3, yy - 10, len * .72, 5, side * .28 + Math.sin(clock * 2 + q) * windStrength * .12, 0, Math.PI * 2);
+                            x.fill();
+                            x.strokeStyle = '#b4d18a88';
+                            x.lineWidth = .8;
+                            x.beginPath();
+                            x.moveTo(cx + side * len * .2, yy - 8);
+                            x.lineTo(cx + side * len, yy - 10);
+                            x.stroke()
+                        }
+                        x.fillStyle = stage >= 2 ? '#e1b7d0' : '#a7c879';
+                        x.beginPath();
+                        x.ellipse(topX, -h - 3, stage >= 2 ? 6 : 4, stage >= 2 ? 9 : 6, lean, 0, Math.PI * 2);
+                        x.fill();
+                        if (unlocked('flower')) {
+                            let bloom = ['#e6a0bd', '#e8d36f', '#9fb8df', '#e49b70', '#b99bd4'];
+                            for (let q = 0; q < 3; q++) {
+                                let fx = topX + (q - 1) * 10
+                                  , fy = -h - 8 + Math.abs(q - 1) * 2
+                                  , col = bloom[(day + q) % bloom.length];
+                                for (let pet = 0; pet < 6; pet++) {
+                                    let a = pet * Math.PI / 3;
+                                    x.fillStyle = col;
+                                    x.beginPath();
+                                    x.ellipse(fx + Math.cos(a) * 5, fy + Math.sin(a) * 5, 3.4, 5, a, 0, Math.PI * 2);
+                                    x.fill()
+                                }
+                                x.fillStyle = '#f3d879';
+                                x.beginPath();
+                                x.arc(fx, fy, 3, 0, Math.PI * 2);
+                                x.fill()
+                            }
+                        }
+                        if (unlocked('thorns')) {
+                            x.strokeStyle = '#e4d6a1';
+                            x.lineWidth = 2;
+                            for (let q = 0; q < 5; q++) {
+                                let yy = -h * (.25 + q * .1);
+                                x.beginPath();
+                                x.moveTo(lean * h * (Math.abs(yy) / h), yy);
+                                x.lineTo(lean * h * (Math.abs(yy) / h) - 5, yy - 6);
+                                x.stroke()
+                            }
+                        }
+                        x.restore()
+                    }
+                    for (let p of particles) {
+                        x.globalAlpha = p.life / .7;
+                        x.fillStyle = p.color;
+                        x.beginPath();
+                        x.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                        x.fill()
+                    }
+                    x.globalAlpha = 1;
+                    let v = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .8);
+                    v.addColorStop(0, 'transparent');
+                    v.addColorStop(1, '#111a1470');
+                    x.fillStyle = v;
+                    x.fillRect(0, 0, W, H)
+                }
+                function randDraw(a, b) {
+                    return a + ((Math.sin((a + b) * 123.4) + 1) / 2) * (b - a)
+                }
+                function geneUI() {
+                    let box = $('geneList');
+                    box.innerHTML = '';
+                    genes.filter(g => tab === 'all' || g.cat === tab).forEach(g => {
+                        let n = level(g.id)
+                          , b = document.createElement('button');
+                        b.className = 'gene';
+                        b.disabled = n >= g.max || dna < g.cost * (n + 1);
+                        b.innerHTML = `<span>${g.icon} ${g.cat.toUpperCase()}</span><strong>${g.name} · ${n}/${g.max}</strong><small>${g.desc}</small><div class="cost">${n >= g.max ? 'MAXED' : `Unlock next tier · ${g.cost * (n + 1)} DNA`}</div>`;
+                        b.onclick = () => {
+                            let cost = g.cost * (n + 1);
+                            if (dna >= cost && n < g.max) {
+                                dna -= cost;
+                                levels[g.id] = n + 1;
+                                if (g.id === 'seeds') {
+                                    for (let i = 0; i < 3; i++)
+                                        plants.push({
+                                            x: clamp(player.x + rand(-100, 100), 10, W - 10),
+                                            size: rand(12, 20),
+                                            kind: 'grass',
+                                            health: 100
+                                        })
+                                }
+                                toast(g.name + ' evolved');
+                                stats();
+                                geneUI()
+                            }
+                        }
+                        ;
+                        box.appendChild(b)
+                    }
+                    )
+                }
+                function finish() {
+                    dead = true;
+                    run = false;
+                    $('endText').textContent = `Your lineage survived ${day} days, reached the ${stageName().toLowerCase()} stage, and unlocked ${Object.values(levels).reduce( (a, b) => a + b, 0)} genetic adaptations.`;
+                    $('end').classList.remove('hidden')
+                }
+                function loop(t) {
+                    let dt = Math.min((t - last) / 1000 || 0, .04);
+                    last = t;
+                    if (run && !pause && !dead)
+                        update(dt);
+                    draw();
+                    requestAnimationFrame(loop)
+                }
+                $('start').onclick = () => {
+                    $('intro').classList.add('hidden');
+                    reset();
+                    run = true
+                }
+                ;
+                $('genesBtn').onclick = () => {
+                    if (!run || dead)
+                        return;
+                    pause = true;
+                    tab = 'all';
+                    document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === 'all'));
+                    geneUI();
+                    $('genes').classList.remove('hidden')
+                }
+                ;
+                $('closeGenes').onclick = () => {
+                    $('genes').classList.add('hidden');
+                    pause = false
+                }
+                ;
+                document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+                    tab = b.dataset.tab;
+                    document.querySelectorAll('[data-tab]').forEach(z => z.classList.toggle('active', z === b));
+                    geneUI()
+                }
+                );
+                $('rootBtn').onclick = () => {
+                    if (!run || dead || pause)
+                        return;
+                    if (dna < 3) {
+                        toast('Need 3 DNA to expand roots');
+                        return;
+                    }
+                    dna -= 3;
+                    rootBuild = Math.min(8, rootBuild + 1);
+                    let q = waterPockets.filter(v => !v.discovered).sort( (a, b) => Math.hypot(a.x - (player.x + player.growthBias * 100), a.y - ground) - Math.hypot(b.x - (player.x + player.growthBias * 100), b.y - ground))[0];
+                    if (q && Math.hypot(q.x - player.x, q.y - ground) < 170)
+                        q.discovered = true;
+                    toast('Root network thickened toward nearby resources');
+                    stats()
+                }
+                ;
+                $('canopyBtn').onclick = () => {
+                    if (!run || dead || pause)
+                        return;
+                    if (dna < 4) {
+                        toast('Need 4 DNA to establish canopy');
+                        return;
+                    }
+                    dna -= 4;
+                    let side = player.leanTarget || ((canopies.length % 2) ? 1 : -1);
+                    canopies.push({
+                        owner: 'player',
+                        side,
+                        anchor: .68 + canopies.length * .04,
+                        reach: rand(58, 82) + canopies.length * 8,
+                        lift: rand(10, 24),
+                        r: rand(45, 58),
+                        level: 1
+                    });
+                    toast('Canopy branch established · neighboring plants shaded');
+                    stats()
+                }
+                ;
+                $('pauseBtn').onclick = () => {
+                    if (run && !dead) {
+                        pause = !pause;
+                        $('pauseBtn').textContent = pause ? '▶ Resume' : 'Ⅱ Pause'
+                    }
+                }
+                ;
+                $('restartBtn').onclick = () => {
+                    run = false;
+                    $('genes').classList.add('hidden');
+                    $('end').classList.add('hidden');
+                    $('intro').classList.remove('hidden')
+                }
+                ;
+                $('again').onclick = () => {
+                    $('end').classList.add('hidden');
+                    reset();
+                    run = true
+                }
+                ;
+                addEventListener('keydown', e => {
+                    let k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+                    if (k.startsWith('Arrow'))
+                        e.preventDefault();
+                    keys[k] = true;
+                    if (k === 'g' && run)
+                        $('genesBtn').click();
+                    if (k === 'Escape' && !$('genes').classList.contains('hidden'))
+                        $('closeGenes').click()
+                }
+                );
+                addEventListener('keyup', e => {
+                    let k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+                    keys[k] = false
+                }
+                );
+                document.querySelectorAll('#pad button').forEach(b => {
+                    let k = b.dataset.k;
+                    b.addEventListener('pointerdown', e => {
+                        e.preventDefault();
+                        keys[k] = true
+                    }
+                    );
+                    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, () => keys[k] = false))
+                }
+                );
+                let touchX = 0;
+                reset();
+                requestAnimationFrame(loop)
+            }
+            )();
+        </script>
+    </body>
+</html>
