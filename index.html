@@ -337,7 +337,7 @@
         <canvas id="world"></canvas>
         <div class="top">
             <div class="panel">
-                <div class="brand">FIELD ECOLOGY / 012 · ROOTBOUND v5.8</div>
+                <div class="brand">FIELD ECOLOGY / 013 · ROOTBOUND v5.9</div>
                 <div style="font-weight:900;font-size:19px">ROOTBOUND</div>
                 <div class="stats">
                     <span>
@@ -1183,60 +1183,102 @@
                         x.fill();
                         x.restore()
                     }
-                    // Alpine life: conifers, hardy shrubs and pale rock bands cling to the mountain slopes.
-                    x.save();
-                    for (let i = 0; i < 25; i++) {
-                        const fx = ((i * .137 + .025) % 1);
-                        const slopeY = ground - H * (.115 + ((i * 17) % 13) * .012);
-                        const px = fx * W;
-                        const size = (10 + (i * 7 % 13)) * (W < 520 ? .78 : 1);
-                        x.globalAlpha = .42 + (i % 4) * .08;
-                        // Rocky ledges and exposed stone.
-                        if (i % 3 === 0) {
-                            x.fillStyle = '#a9b6a0';
-                            x.beginPath();
-                            x.moveTo(px - size * .8, slopeY + size * .25);
-                            x.lineTo(px - size * .25, slopeY - size * .18);
-                            x.lineTo(px + size * .75, slopeY + size * .12);
-                            x.lineTo(px + size * .45, slopeY + size * .42);
-                            x.closePath();
-                            x.fill();
+                    // Layered alpine forests follow the mountain contours instead of appearing as scattered dots.
+                    // The tree line is derived from the silhouette of the nearest mountain ridge.
+                    const alpineProfile = [[0,.13],[.1,.26],[.21,.16],[.33,.29],[.45,.17],[.57,.30],[.71,.15],[.84,.27],[.95,.16],[1,.24]];
+                    function peakAt(t) {
+                        for (let k = 0; k < alpineProfile.length - 1; k++) {
+                            const a = alpineProfile[k], b = alpineProfile[k + 1];
+                            if (t >= a[0] && t <= b[0]) {
+                                const f = (t - a[0]) / (b[0] - a[0]);
+                                return a[1] + (b[1] - a[1]) * f;
+                            }
                         }
-                        // Tiny alpine conifers with irregular tiered branches.
-                        if (i % 4 !== 1) {
-                            x.fillStyle = i % 2 ? '#385f50' : '#476c55';
+                        return .2;
+                    }
+                    function alpinePine(px, baseY, size, shade, alpha) {
+                        x.save();
+                        x.globalAlpha = alpha;
+                        x.fillStyle = shade;
+                        x.beginPath();
+                        x.moveTo(px, baseY - size * 1.9);
+                        x.lineTo(px - size * .28, baseY - size * 1.15);
+                        x.lineTo(px - size * .12, baseY - size * 1.2);
+                        x.lineTo(px - size * .48, baseY - size * .58);
+                        x.lineTo(px - size * .25, baseY - size * .65);
+                        x.lineTo(px - size * .62, baseY - size * .08);
+                        x.lineTo(px + size * .62, baseY - size * .08);
+                        x.lineTo(px + size * .25, baseY - size * .65);
+                        x.lineTo(px + size * .48, baseY - size * .58);
+                        x.lineTo(px + size * .12, baseY - size * 1.2);
+                        x.lineTo(px + size * .28, baseY - size * 1.15);
+                        x.closePath();
+                        x.fill();
+                        x.restore();
+                    }
+                    // Furthest tree line: small, cool-toned silhouettes tucked beneath the rocky summits.
+                    for (let px = -8; px < W + 12; px += Math.max(7, W / 105)) {
+                        const t = Math.max(0, Math.min(1, px / W));
+                        const peak = peakAt(t);
+                        const jitter = Math.sin(px * .19) * .006 + Math.sin(px * .071) * .004;
+                        const baseY = ground - H * Math.max(.045, peak * (.73 + jitter));
+                        const size = Math.max(3.2, W * .009) * (.7 + (Math.sin(px * .37) + 1) * .18);
+                        alpinePine(px, baseY, size, '#405f50', .48);
+                    }
+                    // Mid-slope forest: overlapping trees form continuous, irregular bands that descend into valleys.
+                    for (let row = 0; row < 3; row++) {
+                        const spacing = Math.max(9, W / (row === 0 ? 75 : row === 1 ? 62 : 49));
+                        for (let px = -spacing; px < W + spacing; px += spacing) {
+                            const t = Math.max(0, Math.min(1, px / W));
+                            const peak = peakAt(t);
+                            const wave = Math.sin(px * .043 + row * 1.8) * .012 + Math.sin(px * .11 + row) * .006;
+                            const band = [.57, .43, .30][row];
+                            const baseY = ground - H * Math.max(.035, peak * band + wave);
+                            const cluster = .72 + (Math.sin(px * .16 + row * 2.3) + 1) * .18;
+                            const size = Math.max(5, W * (.012 + row * .002)) * cluster;
+                            const palette = row === 0 ? ['#4b6b54','#527456','#45644f'] :
+                                row === 1 ? ['#385e49','#41684c','#345743'] : ['#31543f','#3b6044','#2f503d'];
+                            alpinePine(px + Math.sin(px * .23 + row) * spacing * .22, baseY, size, palette[Math.abs(Math.floor(px / spacing) + row) % palette.length], .72 + row * .08);
+                        }
+                    }
+                    // Lower foothill woods: larger foreground crowns overlap to create strong depth.
+                    for (let px = -14; px < W + 20; px += Math.max(13, W / 42)) {
+                        const t = Math.max(0, Math.min(1, px / W));
+                        const peak = peakAt(t);
+                        const valley = Math.sin(px * .025 + 1.2) * .009;
+                        const baseY = ground - H * Math.max(.025, Math.min(.12, peak * .23 + .035 + valley));
+                        const size = Math.max(8, W * .021) * (.78 + (Math.sin(px * .13) + 1) * .2);
+                        alpinePine(px + Math.sin(px * .08) * 5, baseY, size, px % 3 < 1 ? '#294b39' : '#355a40', .88);
+                    }
+                    // Sparse alpine flowers and pale rock breaks at the upper edge of the forest.
+                    for (let i = 0; i < 22; i++) {
+                        const t = (i * .173 + .04) % 1;
+                        const px = t * W;
+                        const peak = peakAt(t);
+                        const py = ground - H * peak * (.82 + (i % 3) * .035);
+                        if (i % 3 === 0) {
+                            x.fillStyle = '#aab7a5';
+                            x.globalAlpha = .48;
                             x.beginPath();
-                            x.moveTo(px, slopeY - size * 1.45);
-                            x.lineTo(px - size * .48, slopeY - size * .42);
-                            x.lineTo(px - size * .18, slopeY - size * .48);
-                            x.lineTo(px - size * .66, slopeY - size * .04);
-                            x.lineTo(px + size * .66, slopeY - size * .04);
-                            x.lineTo(px + size * .18, slopeY - size * .48);
-                            x.lineTo(px + size * .48, slopeY - size * .42);
-                            x.closePath();
-                            x.fill();
-                            x.fillStyle = '#6f8d65';
-                            x.globalAlpha *= .65;
-                            x.beginPath();
-                            x.moveTo(px, slopeY - size * 1.4);
-                            x.lineTo(px - size * .12, slopeY - size * .48);
-                            x.lineTo(px + size * .08, slopeY - size * .5);
+                            x.moveTo(px - 8, py + 4);
+                            x.lineTo(px - 2, py - 2);
+                            x.lineTo(px + 9, py + 3);
                             x.closePath();
                             x.fill();
                         } else {
-                            // Low alpine flowering cushions.
-                            x.fillStyle = '#91a76b';
+                            x.globalAlpha = .8;
+                            x.fillStyle = '#a6b978';
                             x.beginPath();
-                            x.ellipse(px, slopeY, size * .65, size * .22, 0, 0, Math.PI * 2);
+                            x.ellipse(px, py + 2, 5, 2.2, 0, 0, Math.PI * 2);
                             x.fill();
-                            x.fillStyle = '#d6b7bd';
+                            x.fillStyle = i % 2 ? '#e2c5b1' : '#d6d4a1';
                             x.beginPath();
-                            x.arc(px - 2, slopeY - 2, 1.4, 0, Math.PI * 2);
-                            x.arc(px + 3, slopeY - 3, 1.2, 0, Math.PI * 2);
+                            x.arc(px - 2, py, 1.2, 0, Math.PI * 2);
+                            x.arc(px + 2, py - 1, 1.1, 0, Math.PI * 2);
                             x.fill();
                         }
                     }
-                    x.restore();
+                    x.globalAlpha = 1;
 
                     // Mountain goats pick their way along high ledges; subtle leg motion keeps them alive.
                     for (let i = 0; i < 3; i++) {
@@ -1288,20 +1330,28 @@
                         x.restore();
                     }
 
-                    // A few tiny butterflies drift between the alpine plants on sunny days.
+                    // Foreground butterflies: small, near the player's meadow rather than oversized on distant peaks.
                     if (daylightAt() > .28) {
-                        for (let i = 0; i < 4; i++) {
-                            const bx = (W * (.12 + i * .21) + Math.sin(clock * .42 + i * 2) * 16 + W) % W;
-                            const by = ground - H * (.16 + (i % 2) * .045) + Math.sin(clock * 1.5 + i) * 4;
-                            const flap = .55 + Math.abs(Math.sin(clock * 9 + i)) * .45;
+                        for (let i = 0; i < 5; i++) {
+                            const bx = W * (.5 + (i - 2) * .075) + Math.sin(clock * .62 + i * 1.7) * 17;
+                            const by = ground - 34 - (i % 3) * 17 + Math.sin(clock * 1.35 + i * 2) * 7;
+                            const flap = .5 + Math.abs(Math.sin(clock * 9 + i * 1.8)) * .5;
+                            const scale = .78 + (i % 3) * .13;
                             x.save();
                             x.translate(bx, by);
-                            x.globalAlpha = .62;
-                            x.fillStyle = i % 2 ? '#d7b6a1' : '#d9d6a0';
+                            x.scale(scale, scale);
+                            x.globalAlpha = .78;
+                            x.fillStyle = ['#d7a98f','#d9d39a','#c9a8c8','#e0c3a4','#b8c9a0'][i];
                             x.beginPath();
-                            x.ellipse(-2.2, 0, 2.1, 2.8 * flap, -.35, 0, Math.PI * 2);
-                            x.ellipse(2.2, 0, 2.1, 2.8 * flap, .35, 0, Math.PI * 2);
+                            x.ellipse(-3, -1, 3.2, 4.2 * flap, -.38, 0, Math.PI * 2);
+                            x.ellipse(3, -1, 3.2, 4.2 * flap, .38, 0, Math.PI * 2);
                             x.fill();
+                            x.strokeStyle = '#5b6550';
+                            x.lineWidth = .8;
+                            x.beginPath();
+                            x.moveTo(0, -2);
+                            x.lineTo(0, 2.5);
+                            x.stroke();
                             x.restore();
                         }
                     }
