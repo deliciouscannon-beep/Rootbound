@@ -337,7 +337,7 @@
         <canvas id="world"></canvas>
         <div class="top">
             <div class="panel">
-                <div class="brand">FIELD ECOLOGY / 011 · ROOTBOUND v5.7</div>
+                <div class="brand">FIELD ECOLOGY / 012 · ROOTBOUND v5.8</div>
                 <div style="font-weight:900;font-size:19px">ROOTBOUND</div>
                 <div class="stats">
                     <span>
@@ -1183,6 +1183,129 @@
                         x.fill();
                         x.restore()
                     }
+                    // Alpine life: conifers, hardy shrubs and pale rock bands cling to the mountain slopes.
+                    x.save();
+                    for (let i = 0; i < 25; i++) {
+                        const fx = ((i * .137 + .025) % 1);
+                        const slopeY = ground - H * (.115 + ((i * 17) % 13) * .012);
+                        const px = fx * W;
+                        const size = (10 + (i * 7 % 13)) * (W < 520 ? .78 : 1);
+                        x.globalAlpha = .42 + (i % 4) * .08;
+                        // Rocky ledges and exposed stone.
+                        if (i % 3 === 0) {
+                            x.fillStyle = '#a9b6a0';
+                            x.beginPath();
+                            x.moveTo(px - size * .8, slopeY + size * .25);
+                            x.lineTo(px - size * .25, slopeY - size * .18);
+                            x.lineTo(px + size * .75, slopeY + size * .12);
+                            x.lineTo(px + size * .45, slopeY + size * .42);
+                            x.closePath();
+                            x.fill();
+                        }
+                        // Tiny alpine conifers with irregular tiered branches.
+                        if (i % 4 !== 1) {
+                            x.fillStyle = i % 2 ? '#385f50' : '#476c55';
+                            x.beginPath();
+                            x.moveTo(px, slopeY - size * 1.45);
+                            x.lineTo(px - size * .48, slopeY - size * .42);
+                            x.lineTo(px - size * .18, slopeY - size * .48);
+                            x.lineTo(px - size * .66, slopeY - size * .04);
+                            x.lineTo(px + size * .66, slopeY - size * .04);
+                            x.lineTo(px + size * .18, slopeY - size * .48);
+                            x.lineTo(px + size * .48, slopeY - size * .42);
+                            x.closePath();
+                            x.fill();
+                            x.fillStyle = '#6f8d65';
+                            x.globalAlpha *= .65;
+                            x.beginPath();
+                            x.moveTo(px, slopeY - size * 1.4);
+                            x.lineTo(px - size * .12, slopeY - size * .48);
+                            x.lineTo(px + size * .08, slopeY - size * .5);
+                            x.closePath();
+                            x.fill();
+                        } else {
+                            // Low alpine flowering cushions.
+                            x.fillStyle = '#91a76b';
+                            x.beginPath();
+                            x.ellipse(px, slopeY, size * .65, size * .22, 0, 0, Math.PI * 2);
+                            x.fill();
+                            x.fillStyle = '#d6b7bd';
+                            x.beginPath();
+                            x.arc(px - 2, slopeY - 2, 1.4, 0, Math.PI * 2);
+                            x.arc(px + 3, slopeY - 3, 1.2, 0, Math.PI * 2);
+                            x.fill();
+                        }
+                    }
+                    x.restore();
+
+                    // Mountain goats pick their way along high ledges; subtle leg motion keeps them alive.
+                    for (let i = 0; i < 3; i++) {
+                        const gx = W * (.22 + i * .29) + Math.sin(clock * .12 + i * 2) * 4;
+                        const gy = ground - H * (.285 + (i % 2) * .035);
+                        const step = Math.sin(clock * 3.2 + i * 2) * 1.5;
+                        x.save();
+                        x.translate(gx, gy);
+                        x.globalAlpha = .72;
+                        x.fillStyle = '#4b5b4b';
+                        x.beginPath();
+                        x.ellipse(0, 0, 7, 3.3, -.08, 0, Math.PI * 2);
+                        x.arc(6, -3, 2.4, 0, Math.PI * 2);
+                        x.fill();
+                        x.strokeStyle = '#4b5b4b';
+                        x.lineWidth = 1.35;
+                        x.lineCap = 'round';
+                        for (let leg = 0; leg < 4; leg++) {
+                            const lx = -4 + leg * 2.7;
+                            x.beginPath();
+                            x.moveTo(lx, 1);
+                            x.lineTo(lx + (leg % 2 ? step : -step), 5.5);
+                            x.stroke();
+                        }
+                        x.beginPath();
+                        x.moveTo(6, -5);
+                        x.quadraticCurveTo(8, -9, 10, -7);
+                        x.stroke();
+                        x.restore();
+                    }
+
+                    // Birds circle and glide above the peaks, with small animated wing beats.
+                    for (let i = 0; i < 6; i++) {
+                        const travel = (clock * (13 + i * 2) + i * W * .23) % (W + 50);
+                        const bx = travel - 25;
+                        const by = H * (.16 + (i % 3) * .055) + Math.sin(clock * .8 + i * 1.7) * 5;
+                        const flap = Math.sin(clock * 7 + i * 2) * 2.4;
+                        x.save();
+                        x.translate(bx, by);
+                        x.globalAlpha = .52 + (i % 2) * .12;
+                        x.strokeStyle = '#43574d';
+                        x.lineWidth = 1.45;
+                        x.lineCap = 'round';
+                        x.beginPath();
+                        x.moveTo(-5, flap);
+                        x.quadraticCurveTo(-2, -2 - flap, 0, 0);
+                        x.quadraticCurveTo(2, -2 - flap, 5, flap);
+                        x.stroke();
+                        x.restore();
+                    }
+
+                    // A few tiny butterflies drift between the alpine plants on sunny days.
+                    if (daylightAt() > .28) {
+                        for (let i = 0; i < 4; i++) {
+                            const bx = (W * (.12 + i * .21) + Math.sin(clock * .42 + i * 2) * 16 + W) % W;
+                            const by = ground - H * (.16 + (i % 2) * .045) + Math.sin(clock * 1.5 + i) * 4;
+                            const flap = .55 + Math.abs(Math.sin(clock * 9 + i)) * .45;
+                            x.save();
+                            x.translate(bx, by);
+                            x.globalAlpha = .62;
+                            x.fillStyle = i % 2 ? '#d7b6a1' : '#d9d6a0';
+                            x.beginPath();
+                            x.ellipse(-2.2, 0, 2.1, 2.8 * flap, -.35, 0, Math.PI * 2);
+                            x.ellipse(2.2, 0, 2.1, 2.8 * flap, .35, 0, Math.PI * 2);
+                            x.fill();
+                            x.restore();
+                        }
+                    }
+
                     // Distant meadow silhouettes
                     for (let i = 0; i < 16; i++) {
                         let xx = i * W / 15;
