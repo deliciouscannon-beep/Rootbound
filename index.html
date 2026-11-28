@@ -1757,14 +1757,20 @@
                         x.fillStyle = haze;
                         x.fillRect(0, 0, W, ground);
                         for (let layer = 0; layer < 3; layer++) {
-                            x.globalAlpha = .25 - layer * .055;
-                            for (let i = 0; i < 52; i++) {
-                                let rx = (i * 83 + clock * (88 + layer * 37) + layer * 71) % W
-                                  , ry = (i * 59 + clock * (150 + layer * 29)) % (ground + 18)
-                                  , r = layer === 0 ? 1.8 : layer === 1 ? 1.25 : .85;
+                            x.globalAlpha = .34 - layer * .075;
+                            const count = layer === 0 ? 150 : layer === 1 ? 115 : 85;
+                            const fallSpeed = 175 + layer * 58;
+                            const driftSpeed = 24 + windStrength * 190;
+                            for (let i = 0; i < count; i++) {
+                                const seed = i * 127.1 + layer * 311.7;
+                                const baseX = ((Math.sin(seed) * 43758.5453) % 1 + 1) % 1 * (W + 100) - 50;
+                                const baseY = ((Math.sin(seed * 1.73) * 24634.6345) % 1 + 1) % 1 * (ground + 30);
+                                const rx = (baseX + clock * driftSpeed + layer * 23) % (W + 100) - 50;
+                                const ry = (baseY + clock * fallSpeed) % (ground + 30);
+                                const r = layer === 0 ? 1.65 : layer === 1 ? 1.25 : .9;
                                 x.fillStyle = layer === 0 ? '#e0f2ed' : '#c5e3e2';
                                 x.beginPath();
-                                x.ellipse(rx, ry, r, r * (2.1 + layer * .25), -.18, 0, Math.PI * 2);
+                                x.ellipse(rx, ry, r, r * (2.8 + layer * .3), -.16 - windStrength * .34, 0, Math.PI * 2);
                                 x.fill()
                             }
                         }
@@ -1802,33 +1808,28 @@
                     }
                     drawPermanentMeadow();
                     // Permanent background flora also have roots, so the entire meadow has a living underground layer.
-                    const fixedRoots = [.035,.075,.125,.175,.225,.275,.325,.375,.425,.475,.525,.575,.625,.675,.725,.775,.825,.875,.925,.97];
+                    const fixedRoots = [.175,.325,.475,.625,.675,.775,.875,.97];
                     for (let i=0;i<fixedRoots.length;i++) {
-                        const px=W*fixedRoots[i], depth=[42,30,34,38,28,32,74,30,27,40,30,28,34,68,29,38,30,32,28,30][i], spread=depth*.72;
-                        x.save(); x.globalAlpha=.58; x.strokeStyle='#c6a47d'; x.lineWidth=1.7; x.shadowColor='#38271d'; x.shadowBlur=2;
-                        x.beginPath(); x.moveTo(px,ground+1); x.quadraticCurveTo(px+Math.sin(i)*spread*.2,ground+depth*.48,px+Math.cos(i)*spread*.3,ground+depth); x.stroke();
-                        for(let k=-1;k<=1;k++){ x.beginPath(); x.moveTo(px,ground+depth*.32); x.quadraticCurveTo(px+k*spread*.35,ground+depth*.56,px+k*spread*.82,ground+depth*.78); x.stroke(); }
-                        x.shadowBlur=0; x.restore();
+                        const px=W*fixedRoots[i], depth=[30,62,32,30,58,34,30,28][i], spread=depth*.62;
+                        x.save(); x.globalAlpha=.34; x.strokeStyle='#c6a47d'; x.lineWidth=1.05;
+                        x.beginPath(); x.moveTo(px,ground+1); x.quadraticCurveTo(px+Math.sin(i)*spread*.16,ground+depth*.48,px+Math.cos(i)*spread*.22,ground+depth); x.stroke();
+                        for(let k of [-1,1]){ x.beginPath(); x.moveTo(px,ground+depth*.38); x.quadraticCurveTo(px+k*spread*.28,ground+depth*.58,px+k*spread*.68,ground+depth*.76); x.stroke(); }
+                        x.restore();
                     }
                     // Fine root systems are visible beneath each simulated plant.
                     for(const p of plants) {
                         const depth=p.rootDepth||16, spread=p.rootSpread||14, phase=p.rootPhase||0;
-                        x.save(); x.globalAlpha=.72+clamp(p.health/100,0,1)*.18;
-                        x.strokeStyle='#d5b58a'; x.lineWidth=p.seedling?1.6:2.1;
-                        x.shadowColor='#3b281c'; x.shadowBlur=2;
+                        x.save(); x.globalAlpha=.38+clamp(p.health/100,0,1)*.18;
+                        x.strokeStyle='#d5b58a'; x.lineWidth=p.seedling?.8:1.15;
                         x.beginPath(); x.moveTo(p.x,ground);
                         x.quadraticCurveTo(p.x+Math.sin(phase+clock*.16)*spread*.18,ground+depth*.52,p.x+Math.sin(phase)*spread*.32,ground+depth);
                         x.stroke();
-                        for(let k=-2;k<=2;k++) {
-                            const side=k/2;
-                            x.beginPath(); x.moveTo(p.x,ground+depth*.22);
-                            x.quadraticCurveTo(p.x+side*spread*.42,ground+depth*.48,p.x+side*spread*.82,ground+depth*(.62+Math.abs(side)*.08));
-                            x.stroke();
-                            x.beginPath(); x.moveTo(p.x+side*spread*.34,ground+depth*.48);
-                            x.quadraticCurveTo(p.x+side*spread*.68,ground+depth*.58,p.x+side*spread,ground+depth*.72);
+                        for(let k of [-1,1]) {
+                            x.beginPath(); x.moveTo(p.x,ground+depth*.34);
+                            x.quadraticCurveTo(p.x+k*spread*.34,ground+depth*.57,p.x+k*spread*.72,ground+depth*.78);
                             x.stroke();
                         }
-                        x.shadowBlur=0; x.restore();
+                        x.restore();
                     }
                     // Dynamic meadow population: individual plants grow, bend, flower, and fade as competition changes.
                     for (const p of plants.slice().sort((a,b)=>a.size-b.size)) {
