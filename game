@@ -337,7 +337,7 @@
         <canvas id="world"></canvas>
         <div class="top">
             <div class="panel">
-                <div class="brand">FIELD ECOLOGY / 008</div>
+                <div class="brand">FIELD ECOLOGY / 009</div>
                 <div style="font-weight:900;font-size:19px">ROOTBOUND</div>
                 <div class="stats">
                     <span>
@@ -1113,7 +1113,7 @@
                         x.fill();
                         x.restore()
                     }
-                    // distant meadow silhouettes
+                    // Distant meadow silhouettes
                     for (let i = 0; i < 16; i++) {
                         let xx = i * W / 15;
                         x.fillStyle = i % 2 ? '#789a75' : '#88a77a';
@@ -1121,17 +1121,68 @@
                         x.ellipse(xx, ground - 12, 30 + ((i * 17) % 13), 38 + ((i * 23) % 28), 0, Math.PI, 0);
                         x.fill()
                     }
-                    x.fillStyle = '#92ad70';
-                    x.fillRect(0, ground - 5, W, 12);
-                    for (let i = 0; i < W / 22; i++) {
-                        let xx = i * 22;
-                        x.strokeStyle = '#476f43';
-                        x.lineWidth = 2;
+                    // Lush field edge: layered turf, mossy hummocks, clover and varied grass blades.
+                    let turf = x.createLinearGradient(0, ground - 16, 0, ground + 10);
+                    turf.addColorStop(0, '#668b50');
+                    turf.addColorStop(.38, '#527d45');
+                    turf.addColorStop(1, '#80684b');
+                    x.fillStyle = turf;
+                    x.fillRect(0, ground - 13, W, 23);
+                    // Irregular moss and groundcover patches soften the soil boundary.
+                    for (let i = 0; i < W / 34 + 2; i++) {
+                        let xx = (i * 34 + 9) % W, yy = ground - 7 + Math.sin(i * 2.17) * 3;
+                        x.fillStyle = ['#779b58', '#86a866', '#5f874b', '#9aad68'][i % 4];
+                        x.globalAlpha = .52;
                         x.beginPath();
-                        x.moveTo(xx, ground);
-                        x.lineTo(xx + Math.sin(clock * .55 + i * 1.7) * (.8 + windStrength * 5) + ((i * 7) % 5 - 2), ground - (7 + (i * 11) % 10));
+                        x.ellipse(xx, yy, 17 + (i % 3) * 4, 4 + (i % 2) * 2, Math.sin(i) * .12, 0, Math.PI * 2);
+                        x.fill()
+                    }
+                    x.globalAlpha = 1;
+                    // Fine grass blades in several depths; roots fixed while tips sway.
+                    for (let i = 0; i < W / 7; i++) {
+                        let xx = i * 7 + ((i * 13) % 5), h = 5 + (i * 17 % 15);
+                        let lean = Math.sin(clock * .65 + i * 1.71) * (.8 + windStrength * 6) + Math.sin(i * 2.3) * 2;
+                        let shade = ['#365f39', '#477746', '#6e984e', '#91a95d', '#a0b36c'][i % 5];
+                        x.strokeStyle = shade;
+                        x.globalAlpha = .72 + (i % 3) * .09;
+                        x.lineWidth = i % 5 === 0 ? 1.8 : 1.15;
+                        x.beginPath();
+                        x.moveTo(xx, ground + 1);
+                        x.quadraticCurveTo(xx + lean * .45, ground - h * .58, xx + lean, ground - h);
                         x.stroke()
                     }
+                    // Small clover leaves and tiny meadow flowers enrich foreground.
+                    for (let i = 0; i < W / 47; i++) {
+                        let xx = (i * 47 + 19) % W, yy = ground - 5 - (i % 3) * 2;
+                        x.globalAlpha = .8;
+                        x.fillStyle = i % 2 ? '#8eaa62' : '#739b56';
+                        for (let j = 0; j < 3; j++) {
+                            let a = j * Math.PI * 2 / 3;
+                            x.beginPath();
+                            x.ellipse(xx + Math.cos(a) * 3, yy + Math.sin(a) * 2, 3.2, 2.2, a, 0, Math.PI * 2);
+                            x.fill()
+                        }
+                        if (i % 4 === 0) {
+                            x.fillStyle = i % 8 === 0 ? '#e8d58a' : '#d9a5bd';
+                            x.beginPath();
+                            x.arc(xx + 5, yy - 5, 1.8, 0, Math.PI * 2);
+                            x.fill()
+                        }
+                    }
+                    x.globalAlpha = 1;
+                    // A broken, organic turf edge hides the hard raised-bed silhouette.
+                    x.save();
+                    x.globalAlpha = .9;
+                    x.strokeStyle = '#527c43';
+                    x.lineWidth = 3;
+                    x.beginPath();
+                    x.moveTo(0, ground + 2);
+                    for (let xx = 0; xx <= W; xx += 12) {
+                        let yy = ground - 9 + Math.sin(xx * .043) * 2.1 + Math.sin(xx * .13) * 1.2;
+                        x.lineTo(xx, yy)
+                    }
+                    x.stroke();
+                    x.restore();
                     // soil strata
                     let sg = x.createLinearGradient(0, ground, 0, H);
                     sg.addColorStop(0, '#987254');
