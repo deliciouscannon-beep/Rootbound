@@ -833,7 +833,13 @@
                             uptake += draw;
                         }
                     }
-                    if(weatherMode==='rain'){for(const pocket of waterPockets)pocket.amount=Math.min(pocket.capacity||78,pocket.amount+dt*.055);soilFertility=clamp(soilFertility+dt*.00018,0,1)}
+                    if(weatherMode==='rain'){
+                        // Sustained rainfall recharges plant-available water, underground pockets, and living soil.
+                        water=clamp(water+dt*.48,0,100);
+                        for(const pocket of waterPockets)pocket.amount=Math.min(pocket.capacity||78,pocket.amount+dt*.34);
+                        for(const p of plants)p.soilMoisture=clamp((p.soilMoisture??.4)+dt*.0045,0,1);
+                        soilFertility=clamp(soilFertility+dt*.00072,0,1)
+                    }
                     detritus=clamp(detritus+dt*(plants.filter(p=>p.health<24).length*.0009)-dt*.00035,0,1);soilFertility=clamp(soilFertility+dt*(.00012+detritus*.00028)-dt*(.00008+plants.length*.000001),.12,.95);
                     let dew = weatherMode === 'dew' ? .42 : 0;
                     water = clamp(water + uptake * .9 + dew * dt - (dt * .22 / (1 + root * .45)), 0, 100);
@@ -1814,20 +1820,21 @@
                         for (let layer = 0; layer < 3; layer++) {
                             x.globalAlpha = .34 - layer * .075;
                             const count = layer === 0 ? 220 : layer === 1 ? 165 : 125;
-                            const fallSpeed = 185 + layer * 62;
-                            const driftSpeed = 34 + windStrength * 205;
-                            const streak = 6 + layer * 2 + windStrength * 5;
+                            const fallSpeed = 330 + layer * 105;
+                            const streak = 10 + layer * 4;
                             for (let i = 0; i < count; i++) {
                                 const seed = i * 127.1 + layer * 311.7;
                                 const baseX = ((Math.sin(seed) * 43758.5453) % 1 + 1) % 1 * (W + 100) - 50;
                                 const baseY = ((Math.sin(seed * 1.73) * 24634.6345) % 1 + 1) % 1 * (ground + 30);
+                                // Drops fall continuously; wind adds a modest diagonal without sweeping the whole field sideways.
+                                const driftSpeed = 7 + windStrength * 30;
                                 const rx = ((baseX + clock * windDirection * driftSpeed + layer * 23) % (W + 100) + W + 100) % (W + 100) - 50;
-                                const ry = (baseY + clock * fallSpeed) % (ground + 30);
+                                const ry = (baseY + clock * fallSpeed * (1 + (i % 5) * .045)) % (ground + 30);
                                 const r = layer === 0 ? 1.45 : layer === 1 ? 1.15 : .85;
-                                const angle = Math.atan2(windDirection * (.22 + windStrength * .72), 1);
+                                const slant = windDirection * (1.8 + windStrength * 5.5) * (1 + layer * .12);
                                 x.strokeStyle = layer === 0 ? '#e0f2ed' : '#c5e3e2';
                                 x.lineWidth = r * (1.25 + layer*.12); x.lineCap='round';
-                                x.beginPath(); x.moveTo(rx,ry); x.lineTo(rx+Math.sin(angle)*streak,ry+Math.cos(angle)*streak); x.stroke()
+                                x.beginPath(); x.moveTo(rx,ry); x.lineTo(rx+slant,ry+streak); x.stroke()
                             }
                         }
                         x.globalAlpha = .34;
