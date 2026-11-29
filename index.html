@@ -630,10 +630,10 @@
                     nightSpawnDay = 0;
                     day = 1;
                     soilFertility=clamp(.42+(meadowLegacy.fertility-.52)*.35,.30,.78);detritus=.12;
-                    if(selectedBiome==='wetland'){soilFertility=clamp(soilFertility+.12,0,1);water=82}else if(selectedBiome==='alpine'){soilFertility=clamp(soilFertility-.16,.12,1);water=52}else if(selectedBiome==='woodland'){soilFertility=clamp(soilFertility+.18,0,1);water=68}
                     dna = 0;
                     hp = 100;
-                    water = 65;
+                    water = selectedBiome==='wetland'?82:selectedBiome==='alpine'?52:selectedBiome==='woodland'?68:65;
+                    if(selectedBiome==='wetland')soilFertility=clamp(soilFertility+.12,0,1);else if(selectedBiome==='alpine')soilFertility=clamp(soilFertility-.16,.12,1);else if(selectedBiome==='woodland')soilFertility=clamp(soilFertility+.18,0,1);
                     stage = 0;
                     dead = false;
                     pause = false;
