@@ -289,6 +289,7 @@
             .species-choice.selected { border:2px solid var(--lime); background:#2b4531 }
             .species-choice:disabled { opacity:.45 }
             .species-choice small { display:block; color:#b4c4a8; font-weight:450; margin-top:4px }
+            .biome-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.biome-choice{text-align:left;min-height:78px;padding:10px;background:#1d3325;border:1px solid #526b4e}.biome-choice.selected{border:2px solid var(--lime);background:#2b4531}.biome-choice:disabled{opacity:.45}.biome-choice small{display:block;color:#b4c4a8;font-weight:450;margin-top:4px}
             .ecology-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}.eco-card{background:#20382a;border:1px solid #607b68;border-radius:12px;padding:11px}.eco-card b{display:block;font-size:19px;color:var(--lime);margin-top:3px}.eco-card small{color:var(--muted)}.eco-note{padding:10px 12px;border-left:3px solid var(--gold);background:#243629;border-radius:0 9px 9px 0;margin:8px 0;color:#dce6cf}
             .legend {
                 display: flex;
@@ -343,7 +344,7 @@
         <canvas id="world"></canvas>
         <div class="top">
             <div class="panel">
-                <div class="brand">FIELD ECOLOGY / 019 · ROOTBOUND v6.5</div>
+                <div class="brand">FIELD ECOLOGY / 020 · ROOTBOUND v6.6</div>
                 <div style="font-weight:900;font-size:19px">ROOTBOUND</div>
                 <div class="stats">
                     <span>
@@ -366,6 +367,7 @@
             <div class="panel topright">
                 <div class="brand">THE MEADOW</div>
                 <b id="weather">Clear / mild</b>
+                <div id="biomeLabel" style="font-size:11px;color:var(--muted);margin-top:3px">MEADOW · ESTABLISHED HABITAT</div>
                 <div id="ecostats">3 species nearby</div>
                 <div>LEAN: ← / → or A / D</div>
                 <div>Lean holds its direction until changed</div>
@@ -402,6 +404,9 @@
                 <h3 style="margin:16px 0 4px">Choose your lineage</h3>
                 <p class="muted" style="font-size:12px;margin:0">Survive longer to discover new playable species. Unlocks persist between runs on this device.</p>
                 <div class="species-grid" id="speciesChoices"></div>
+                <h3 style="margin:16px 0 4px">Explore beyond the meadow</h3>
+                <p class="muted" id="exploreHint" style="font-size:12px;margin:0">Reach the SPECIALIST stage to unlock new environments. Your next seed can take root somewhere unfamiliar.</p>
+                <div class="biome-grid" id="biomeChoices"></div>
                 <button class="primary" id="start">Plant the seed →</button>
             </div>
         </div>
@@ -572,11 +577,15 @@
                     {id:'sapling',name:'Sapling',days:20,desc:'A woody trunk that develops a high canopy'}
                 ];
                 let selectedSpecies='grass', bestDays=1, unlockedSpecies=['grass'];
+                const biomeCatalog=[{id:'meadow',name:'The Meadow',desc:'Balanced soil · mixed grassland',unlock:0},{id:'alpine',name:'Alpine Highlands',desc:'Thin soil · cold winds · hardy growth',unlock:3},{id:'wetland',name:'The Wetlands',desc:'Saturated ground · ferns · shifting water',unlock:3},{id:'woodland',name:'Ancient Woodland',desc:'Deep shade · rich litter · woody competition',unlock:3}];
+                let selectedBiome='meadow',explorationUnlocked=false;
+                try{explorationUnlocked=localStorage.getItem('rootboundExplorationUnlocked')==='true'}catch(e){}
                 try { bestDays=Math.max(1,Number(localStorage.getItem('rootboundBestDays'))||1); unlockedSpecies=speciesCatalog.filter(v=>bestDays>=v.days).map(v=>v.id); } catch(e) {}
                 function renderSpeciesChoices(){
                     const box=$('speciesChoices'); if(!box)return; box.innerHTML='';
                     speciesCatalog.forEach(v=>{const open=unlockedSpecies.includes(v.id),b=document.createElement('button');b.className='species-choice'+(selectedSpecies===v.id?' selected':'');b.disabled=!open;b.innerHTML='<strong>'+(open?'🌱':'🔒')+' '+v.name+'</strong><small>'+(open?v.desc:'Survive '+v.days+' days to unlock')+'</small>';b.onclick=()=>{selectedSpecies=v.id;renderSpeciesChoices()};box.appendChild(b)});
                 }
+                function renderBiomeChoices(){const box=$('biomeChoices');if(!box)return;box.innerHTML='';biomeCatalog.forEach(v=>{const open=v.id==='meadow'||explorationUnlocked,b=document.createElement('button');b.className='biome-choice'+(selectedBiome===v.id?' selected':'');b.disabled=!open;b.innerHTML='<strong>'+(open?'🌎':'🔒')+' '+v.name+'</strong><small>'+(open?v.desc:'Reach SPECIALIST to unlock exploration')+'</small>';b.onclick=()=>{selectedBiome=v.id;renderBiomeChoices()};box.appendChild(b)});$('exploreHint').textContent=explorationUnlocked?'Choose a biome. Each has different conditions, plant communities, and terrain.':'Reach the SPECIALIST stage to unlock new environments. Your next seed can take root somewhere unfamiliar.'}
                 function checkSpeciesUnlocks(){
                     let changed=false;speciesCatalog.forEach(v=>{if(day>=v.days&&!unlockedSpecies.includes(v.id)){unlockedSpecies.push(v.id);changed=true;toast('New lineage unlocked: '+v.name+'!')}});
                     bestDays=Math.max(bestDays,day);if(changed){try{localStorage.setItem('rootboundBestDays',String(bestDays))}catch(e){}renderSpeciesChoices()}
@@ -621,6 +630,7 @@
                     nightSpawnDay = 0;
                     day = 1;
                     soilFertility=clamp(.42+(meadowLegacy.fertility-.52)*.35,.30,.78);detritus=.12;
+                    if(selectedBiome==='wetland'){soilFertility=clamp(soilFertility+.12,0,1);water=82}else if(selectedBiome==='alpine'){soilFertility=clamp(soilFertility-.16,.12,1);water=52}else if(selectedBiome==='woodland'){soilFertility=clamp(soilFertility+.18,0,1);water=68}
                     dna = 0;
                     hp = 100;
                     water = 65;
@@ -661,8 +671,8 @@
                             x: W * (.10 + i * .13),
                             y: soilY() + rand(48, Math.max(55, H - soilY() - 18)),
                             r: rand(17, 27),
-                            amount: rand(48, 78),
-                            capacity: 78,
+                            amount: selectedBiome==='wetland'?rand(66,92):selectedBiome==='alpine'?rand(28,55):rand(48,78),
+                            capacity: selectedBiome==='wetland'?96:78,
                             discovered: false
                         });
                     seedPhase = 'falling';
@@ -671,7 +681,10 @@
                     for (let i = 0; i < 22; i++) {
                         const r = Math.random();
                         const legacyKinds=Object.keys(meadowLegacy.species||{}).filter(k=>meadowLegacy.species[k]>0);let kind;
-                        if(legacyKinds.length&&Math.random()<.28){const total=legacyKinds.reduce((n,k)=>n+meadowLegacy.species[k],0);let pick=Math.random()*total;kind=legacyKinds.find(k=>(pick-=meadowLegacy.species[k])<=0)||'grass'}else kind=r<.25?'grass':r<.43?'fern':r<.61?'wildflower':r<.82?'shrub':'sapling';
+                        if(selectedBiome==='alpine')kind=r<.48?'grass':r<.78?'wildflower':r<.92?'shrub':'sapling';
+                        else if(selectedBiome==='wetland')kind=r<.42?'fern':r<.67?'grass':r<.88?'wildflower':'shrub';
+                        else if(selectedBiome==='woodland')kind=r<.38?'fern':r<.68?'shrub':r<.88?'sapling':'wildflower';
+                        if(selectedBiome==='meadow'){if(legacyKinds.length&&Math.random()<.28){const total=legacyKinds.reduce((n,k)=>n+meadowLegacy.species[k],0);let pick=Math.random()*total;kind=legacyKinds.find(k=>(pick-=meadowLegacy.species[k])<=0)||'grass'}else kind=r<.25?'grass':r<.43?'fern':r<.61?'wildflower':r<.82?'shrub':'sapling'};
                         const cohort = i < 6 ? 'mature' : i < 14 ? 'established' : 'seedling';
                         const base = kind === 'sapling' ? 88 : kind === 'shrub' ? 48 : kind === 'fern' ? 32 : 21;
                         const size = cohort === 'mature' ? base * rand(1.12,1.38) : cohort === 'established' ? base * rand(.78,1.02) : base * rand(.22,.42);
@@ -690,6 +703,8 @@
                     plants.sort( (a, b) => a.size - b.size);
                     for (let i = 0; i < 9; i++)
                         spawnCritter(i % 3 === 0 ? 'pollinator' : i % 3 === 1 ? 'grazer' : 'decomposer');
+                    $('biomeLabel').textContent=(biomeCatalog.find(v=>v.id===selectedBiome)?.name||'Meadow').toUpperCase()+' · '+(selectedBiome==='alpine'?'HIGH ELEVATION':selectedBiome==='wetland'?'FLOODPLAIN HABITAT':selectedBiome==='woodland'?'CLOSED CANOPY':'ESTABLISHED HABITAT');
+                    $('weather').textContent=selectedBiome==='wetland'?'Humid · standing water':selectedBiome==='alpine'?'Cool · exposed winds':selectedBiome==='woodland'?'Filtered light · forest floor':'Clear / mild';
                     stats()
                 }
                 function spawnDrop() {/* resources are environmental, not floating pickups */
@@ -973,7 +988,8 @@
                         if (stage === 1)
                             hp = clamp(hp + 15, 0, 100);
                         if (stage === 2)
-                            spawnCritter('pollinator')
+                            spawnCritter('pollinator');
+                        if(stage===3&&!explorationUnlocked){explorationUnlocked=true;try{localStorage.setItem('rootboundExplorationUnlocked','true')}catch(e){}renderBiomeChoices();toast('EXPLORATION UNLOCKED · New biomes await your lineage')}
                     }
                     for (let i = particles.length - 1; i >= 0; i--) {
                         let p = particles[i];
@@ -1195,9 +1211,8 @@
                     let daylight = daylightAt()
                       , nightAlpha = clamp((.55 - daylight) * 1.7, 0, .82);
                     let sky = x.createLinearGradient(0, 0, 0, ground);
-                    sky.addColorStop(0, '#91b8a0');
-                    sky.addColorStop(.65, '#c5d2a2');
-                    sky.addColorStop(1, '#e2d8ad');
+                    const skyColors=selectedBiome==='alpine'?['#91aec1','#c5d2d1','#e4e4d5']:selectedBiome==='wetland'?['#739c9b','#a9c3ae','#d0d2ad']:selectedBiome==='woodland'?['#657f72','#9eaf91','#c6bd91']:['#91b8a0','#c5d2a2','#e2d8ad'];
+                    sky.addColorStop(0,skyColors[0]);sky.addColorStop(.65,skyColors[1]);sky.addColorStop(1,skyColors[2]);
                     x.fillStyle = sky;
                     x.fillRect(0, 0, W, ground);
                     if (nightAlpha > 0) {
@@ -1446,22 +1461,20 @@
                     }
                     // Soil base first, so the turf can blend over its upper edge rather than sit as a hard strip.
                     let sg = x.createLinearGradient(0, ground - 2, 0, H);
-                    sg.addColorStop(0, '#987254');
-                    sg.addColorStop(.35, '#765640');
-                    sg.addColorStop(1, '#493b32');
+                    const soilColors=selectedBiome==='alpine'?['#8b8271','#6c675d','#484943']:selectedBiome==='wetland'?['#6f6550','#4e5140','#343c36']:selectedBiome==='woodland'?['#806044','#604b37','#3b342c']:['#987254','#765640','#493b32'];
+                    sg.addColorStop(0,soilColors[0]);sg.addColorStop(.35,soilColors[1]);sg.addColorStop(1,soilColors[2]);
                     x.fillStyle = sg;
                     x.fillRect(0, ground, W, H - ground);
 
                     // Lush field edge: a soft, irregular living transition from grass into earth.
                     let turf = x.createLinearGradient(0, ground - 25, 0, ground + 20);
-                    turf.addColorStop(0, '#668b50');
-                    turf.addColorStop(.34, '#527d45');
-                    turf.addColorStop(.62, '#607b49');
-                    turf.addColorStop(.82, '#80684b');
-                    turf.addColorStop(1, '#987254');
+                    const turfColors=selectedBiome==='alpine'?['#8a9a79','#728568','#7b8067','#887b65','#8b8271']:selectedBiome==='wetland'?['#5e8060','#496d55','#526a50','#655e45','#6f6550']:selectedBiome==='woodland'?['#526f43','#405d3a','#536343','#70563e','#806044']:['#668b50','#527d45','#607b49','#80684b','#987254'];
+                    [0,.34,.62,.82,1].forEach((v,i)=>turf.addColorStop(v,turfColors[i]));
                     x.fillStyle = turf;
                     x.fillRect(0, ground - 25, W, 45);
 
+                    // Biome landmarks make each expedition immediately recognizable.
+                    if(selectedBiome==='wetland'){x.save();x.globalAlpha=.82;let pond=x.createLinearGradient(0,ground-5,0,ground+42);pond.addColorStop(0,'#789b83');pond.addColorStop(.35,'#547e78');pond.addColorStop(1,'#355c5b');x.fillStyle=pond;x.beginPath();x.moveTo(0,ground+7);for(let q=0;q<=W;q+=24)x.lineTo(q,ground+8+Math.sin(q*.018)*5+Math.sin(q*.043)*3);x.lineTo(W,ground+52);x.lineTo(0,ground+52);x.closePath();x.fill();x.strokeStyle='#b0c8a0';x.globalAlpha=.5;x.lineWidth=1.5;for(let q=0;q<W/42;q++){let rx=q*42+18,ry=ground-5-Math.abs(Math.sin(q*2))*12;x.beginPath();x.moveTo(rx,ry);x.quadraticCurveTo(rx-5,ry-16,rx-2,ry-28-(q%3)*5);x.moveTo(rx,ry);x.quadraticCurveTo(rx+6,ry-13,rx+7,ry-23);x.stroke()}x.restore()}else if(selectedBiome==='alpine'){x.save();for(let q=0;q<W/75+1;q++){let rx=q*75+((q*31)%23),ry=ground-5-(q%3)*4;x.fillStyle=q%2?'#a5a79a':'#777f7b';x.beginPath();x.ellipse(rx,ry,10+(q%4)*3,5+(q%3)*2,-.18,0,Math.PI*2);x.fill();if(q%4===0){x.fillStyle='#d8e1dc';x.beginPath();x.ellipse(rx-2,ry-3,8,2,-.2,Math.PI,Math.PI*2);x.fill()}}x.restore()}else if(selectedBiome==='woodland'){x.save();for(let q=0;q<W/115+1;q++){let rx=q*115+35,hh=70+(q%4)*22;x.fillStyle='#574b36';x.fillRect(rx,ground-hh,7+(q%3)*3,hh+8);x.fillStyle='#38553c';x.beginPath();x.arc(rx+4,ground-hh,24+(q%3)*7,0,Math.PI*2);x.fill();x.beginPath();x.arc(rx-8,ground-hh+16,18,0,Math.PI*2);x.fill()}x.restore()}
                     // Uneven moss, tiny soil clods and fine roots make the boundary porous.
                     for (let i = 0; i < W / 24 + 2; i++) {
                         let xx = (i * 24 + 7) % W;
@@ -2085,7 +2098,7 @@
                     draw();
                     requestAnimationFrame(loop)
                 }
-                renderSpeciesChoices();
+                renderSpeciesChoices();renderBiomeChoices();
                 $('start').onclick = () => {
                     $('intro').classList.add('hidden');
                     reset();
